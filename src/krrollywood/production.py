@@ -78,7 +78,7 @@ class VideoProduction:
     """
 
     picture_bit_rate: BitRate = field(
-        default_factory=lambda: BitRate(DataSize(2_000_000))
+        default_factory=lambda: BitRate(amount_per_second=DataSize(magnitude=2_000_000))
     )
     """
     How much data one second of picture may take: what keeps slides and footage at 720
@@ -122,7 +122,7 @@ class VideoProduction:
         :param duration: How long the video plays.
         :return: The most the whole file may take: the picture bit rate over that long.
         """
-        return self.picture_bit_rate.over(duration)
+        return self.picture_bit_rate.accumulated_amount(duration=duration)
 
     def picture_budget_for(self, duration: timedelta) -> DataSize:
         """
@@ -168,6 +168,6 @@ class VideoProduction:
             "%s: %.1f s, %d bytes",
             video.path,
             video.duration.total_seconds(),
-            video.size.bytes,
+            video.size.whole_bytes,
         )
         return video

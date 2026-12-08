@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import PlanarBoundingBox
 
 from krrollywood.footage import FootageFrame, ViewOfTheRun

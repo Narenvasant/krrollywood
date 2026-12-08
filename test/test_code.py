@@ -6,10 +6,10 @@ earlier line, and written in colour.
 from __future__ import annotations
 
 
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 
 from krrollywood.code import CodeLine, CodeTypesetting, LineSpan, Token
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Frame, Resolution, red_green_blue_bytes
 from krrollywood.lettering import FontFace
 from krrollywood.theme import VideoTheme
 from krrollywood.typesetting import Typesetting
@@ -80,7 +80,7 @@ def test_coloured_code_is_as_wide_as_the_same_line_in_one_colour_and_carries_its
     blank = Frame.of_color(FRAME_SIZE, VideoTheme.neutral().page)
     inks = inks_of(code.written(blank, line, Point2(10, 30)))
     for token in (Token.CLASS, Token.STRING, Token.CALL):
-        assert tuple(code.color_of(token).to_rgb_bytes()) in inks
+        assert red_green_blue_bytes(code.color_of(token)) in inks
 
 
 def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_else_is() -> (
@@ -88,7 +88,7 @@ def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_els
 ):
     line = CodeLine("pickup := a(PickUpEvent)()")
     code = CodeTypesetting(size=CODE_SIZE)
-    marker = tuple(code.theme.marker.to_rgb_bytes())
+    marker = red_green_blue_bytes(code.theme.marker)
     blank = Frame.of_color(FRAME_SIZE, code.theme.page)
     start = Point2(10, 30)
     marked = code.written(blank, line, start, marked=[LineSpan(10, 24)])
@@ -105,6 +105,6 @@ def test_code_is_coloured_in_the_colours_of_its_theme() -> None:
     line = CodeLine('Tick(name="pick")')
     written = dark.written(dark.theme.page_of(FRAME_SIZE), line, Point2(10, 30))
     inks = inks_of(written)
-    assert tuple(dark.color_of(Token.CLASS).to_rgb_bytes()) in inks
-    assert tuple(dark.color_of(Token.STRING).to_rgb_bytes()) in inks
-    assert tuple(neutral.color_of(Token.CLASS).to_rgb_bytes()) not in inks
+    assert red_green_blue_bytes(dark.color_of(Token.CLASS)) in inks
+    assert red_green_blue_bytes(dark.color_of(Token.STRING)) in inks
+    assert red_green_blue_bytes(neutral.color_of(Token.CLASS)) not in inks

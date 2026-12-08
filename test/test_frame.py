@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import Color
 
-from krrollywood.frame import Frame, Pixel, PixelBox, Resolution
+from krrollywood.frame import Frame, Pixel, PixelBox, Resolution, red_green_blue_bytes
 
 FRAME_SIZE = Resolution(width=200, height=100)
 PICTURE_GREY = 200
@@ -42,7 +42,7 @@ def test_a_blank_frame_is_one_grey_and_knows_its_size() -> None:
 def test_a_frame_of_a_colour_holds_its_bytes() -> None:
     color = Color.from_hex("#1F2328")
     frame = Frame.of_color(FRAME_SIZE, color)
-    assert (frame.pixels == tuple(color.to_rgb_bytes())).all()
+    assert (frame.pixels == red_green_blue_bytes(color)).all()
 
 
 def test_the_whole_frame_box_covers_every_pixel() -> None:
@@ -144,7 +144,7 @@ def test_blending_mixes_two_frames_by_the_weight() -> None:
 def test_filling_a_box_paints_it_in_the_colour() -> None:
     color = Color.from_hex("#FF8800")
     filled = FRAME_SIZE.blank(0).filled(Frame.box(10, 10, 20, 20), color)
-    assert tuple(filled.pixels[20, 20]) == tuple(color.to_rgb_bytes())
+    assert tuple(filled.pixels[20, 20]) == red_green_blue_bytes(color)
     assert filled.pixels[50, 50].max() == 0
 
 

@@ -12,7 +12,7 @@ from datetime import timedelta
 
 import numpy as np
 import pytest
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 
 from krrollywood.footage import FootageFrame, Framing, ViewOfTheRun
 from krrollywood.footage_playback import (

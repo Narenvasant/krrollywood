@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
-from krrood.ormatic.utils import classproperty
+from krrood.patterns.classproperty import classproperty
 
 from krrollywood.cache import SceneCache
 
@@ -217,18 +217,18 @@ class KokoroTextToSpeech(TextToSpeech):
     """
 
     model: Path = field(
-        default_factory=lambda: SceneCache.configured_root()
-        / "voice"
-        / "kokoro-v1.0.onnx"
+        default_factory=lambda: (
+            SceneCache.configured_root() / "voice" / "kokoro-v1.0.onnx"
+        )
     )
     """
     The model's weights.
     """
 
     voices: Path = field(
-        default_factory=lambda: SceneCache.configured_root()
-        / "voice"
-        / "voices-v1.0.bin"
+        default_factory=lambda: (
+            SceneCache.configured_root() / "voice" / "voices-v1.0.bin"
+        )
     )
     """
     The model's voices.

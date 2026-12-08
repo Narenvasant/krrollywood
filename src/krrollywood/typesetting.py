@@ -9,10 +9,10 @@ from enum import IntEnum, StrEnum
 
 from PIL import Image, ImageDraw
 import numpy as np
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import Color
 
-from krrollywood.frame import Frame
+from krrollywood.frame import Frame, red_green_blue_bytes
 from krrollywood.lettering import FontFace, Typeface
 
 
@@ -163,7 +163,7 @@ class Typesetting:
         drawing.multiline_text(
             position,
             text,
-            fill=tuple(self.color.to_rgb_bytes()),
+            fill=red_green_blue_bytes(self.color),
             font=font,
             anchor=anchor_value,
             align="center" if anchor.is_horizontally_centred else "left",

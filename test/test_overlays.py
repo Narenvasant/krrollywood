@@ -10,7 +10,7 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Frame, Resolution, red_green_blue_bytes
 from krrollywood.overlays import ProgressBar
 from krrollywood.theme import VideoTheme
 from krrollywood.slides import SingleFrameSlide
@@ -30,9 +30,9 @@ def test_the_progress_bar_fills_the_top_of_the_frame_as_far_as_the_video_has_pla
         theme.page_of(FRAME_SIZE), timedelta(seconds=played_seconds), RUNS_FOR
     ).pixels
     played = round(FRAME_SIZE.width * played_seconds / RUNS_FOR.total_seconds())
-    assert (drawn[: bar.thickness, :played] == tuple(theme.accent.to_rgb_bytes())).all()
-    assert (drawn[: bar.thickness, played:] == tuple(theme.panel.to_rgb_bytes())).all()
-    assert (drawn[bar.thickness :] == tuple(theme.page.to_rgb_bytes())).all()
+    assert (drawn[: bar.thickness, :played] == red_green_blue_bytes(theme.accent)).all()
+    assert (drawn[: bar.thickness, played:] == red_green_blue_bytes(theme.panel)).all()
+    assert (drawn[bar.thickness :] == red_green_blue_bytes(theme.page)).all()
 
 
 def test_the_progress_bar_runs_on_across_the_scenes_of_a_timeline() -> None:
@@ -53,6 +53,6 @@ def test_the_progress_bar_runs_on_across_the_scenes_of_a_timeline() -> None:
     )
     top_row = timeline.frame_at(moment).pixels[0]
     accent_columns = np.flatnonzero(
-        (top_row == tuple(theme.accent.to_rgb_bytes())).all(axis=1)
+        (top_row == red_green_blue_bytes(theme.accent)).all(axis=1)
     )
     assert len(accent_columns) == round(FRAME_SIZE.width * moment / timeline.duration)

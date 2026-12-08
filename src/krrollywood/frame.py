@@ -3,7 +3,7 @@ The pictures a video is made of, and drawing on them.
 
 A frame is rows of columns of red, green and blue bytes. Colours are those of
 :class:`~semantic_digital_twin.world_description.geometry.Color`, positions are
-:class:`~semantic_digital_twin.spatial_types.spatial_types.Point2` and rectangles are
+:class:`~krrood_spatial_math.spatial_types.Point2` and rectangles are
 :class:`~semantic_digital_twin.world_description.geometry.PlanarBoundingBox`, all in
 pixels from the frame's top left corner: ``x`` runs along the columns and ``y`` down the
 rows, so a box's ``min_x`` is its left edge and its ``min_y`` its top edge.
@@ -16,7 +16,7 @@ from dataclasses import astuple, dataclass
 import cv2
 import numpy as np
 from numpy.typing import NDArray
-from semantic_digital_twin.spatial_types.spatial_types import (
+from krrood_spatial_math.spatial_types import (
     HomogeneousTransformationMatrix,
     Point2,
 )
@@ -25,6 +25,18 @@ from semantic_digital_twin.world_description.geometry import (
     Color,
     PlanarBoundingBox,
 )
+
+# %% colours as pixel values
+
+
+def red_green_blue_bytes(color: Color) -> tuple[int, int, int]:
+    """
+    :param color: A colour.
+    :return: Its red, green and blue channels as one byte each, the way a frame stores
+        a pixel; its opacity is left out.
+    """
+    return tuple(round(channel * 255) for channel in color.to_rgb())
+
 
 # %% whole pixels
 
@@ -69,7 +81,7 @@ class PixelBox(Bounds[Pixel]):
         :param bottom: The row just below it.
         :return: The box of the pixels between those edges.
         """
-        return cls(Pixel(left, top), Pixel(right - 1, bottom - 1))
+        return cls(lower=Pixel(left, top), upper=Pixel(right - 1, bottom - 1))
 
     @classmethod
     def nearest(cls, box: PlanarBoundingBox) -> PixelBox:
@@ -251,7 +263,7 @@ class Frame:
         :return: A frame that size of one colour.
         """
         return cls(
-            np.full(resolution.shape, tuple(color.to_rgb_bytes()), dtype=np.uint8)
+            np.full(resolution.shape, red_green_blue_bytes(color), dtype=np.uint8)
         )
 
     @staticmethod
@@ -357,7 +369,7 @@ class Frame:
             result,
             (box.left, box.top),
             (box.right, box.bottom),
-            tuple(color.to_rgb_bytes()),
+            red_green_blue_bytes(color),
             thickness,
         )
         return Frame(result)
@@ -374,7 +386,7 @@ class Frame:
             result,
             (box.left, box.top),
             (box.right, box.bottom),
-            tuple(color.to_rgb_bytes()),
+            red_green_blue_bytes(color),
             -1,
         )
         return Frame(result)
@@ -394,7 +406,7 @@ class Frame:
             result,
             astuple(Pixel.nearest(start)),
             astuple(Pixel.nearest(end)),
-            tuple(color.to_rgb_bytes()),
+            red_green_blue_bytes(color),
             thickness,
             cv2.LINE_AA,
         )
@@ -429,7 +441,7 @@ class Frame:
             result,
             astuple(Pixel.nearest(start)),
             astuple(Pixel.nearest(end)),
-            tuple(color.to_rgb_bytes()),
+            red_green_blue_bytes(color),
             thickness,
             cv2.LINE_AA,
             tipLength=min(head_length / length, 0.5),

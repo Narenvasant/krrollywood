@@ -18,7 +18,7 @@ import pytest
 
 from krrollywood.captions import BoxedCaption, Subtitled
 from krrollywood.encoding import EncoderPreset, H264Encoder, VideoFile
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Frame, Resolution, red_green_blue_bytes
 from krrollywood.narration import NarratedLine, NarratedScene, Storyboard
 from krrollywood.overlays import ProgressBar
 from krrollywood.production import Subtitling, VideoProduction
@@ -183,8 +183,10 @@ def test_the_subtitles_are_burned_into_the_band_while_a_line_is_said(
 def test_the_video_is_encoded_to_its_picture_bit_rate(
     burned_in: VideoFile,
 ) -> None:
-    allowed = production().picture_bit_rate.over(burned_in.duration)
-    assert DataSize(0) < burned_in.size <= allowed
+    allowed = production().picture_bit_rate.accumulated_amount(
+        duration=burned_in.duration
+    )
+    assert DataSize(magnitude=0) < burned_in.size <= allowed
 
 
 # %% the slides grow to hold their lines
@@ -233,7 +235,7 @@ class FixedSizeProduction(VideoProduction):
 
 def test_a_production_that_allows_another_size_budgets_its_picture_from_it() -> None:
     made = FixedSizeProduction(
-        minimal_storyboard(), voice=VOICE, largest=DataSize.of_bytes(150_000)
+        minimal_storyboard(), voice=VOICE, largest=DataSize.from_bytes(count=150_000)
     )
     duration = made.narrated_timeline().duration
     sound = made.multiplexer.size_of_sound(duration)
@@ -258,7 +260,7 @@ def test_a_production_draws_its_overlays_and_its_captions_in_their_style() -> No
     assert isinstance(picture.captions, BoxedCaption)
     assert picture.style.overlays == [bar]
     top = picture.frame_at(timedelta(0)).pixels[: bar.thickness]
-    assert (top == tuple(VideoTheme.neutral().panel.to_rgb_bytes())).all()
+    assert (top == red_green_blue_bytes(VideoTheme.neutral().panel)).all()
 
 
 def test_soft_subtitles_leave_the_picture_its_overlays_and_no_captions() -> None:

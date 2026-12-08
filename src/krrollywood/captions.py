@@ -9,10 +9,10 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 import numpy as np
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 from typing_extensions import Sequence
 
-from krrollywood.frame import Frame
+from krrollywood.frame import Frame, red_green_blue_bytes
 from krrollywood.narration import NarratedTimeline
 from krrollywood.shading import EvenShade, GradientShade, Shade
 from krrollywood.subtitles import SubtitleCue, SubtitleRoom
@@ -119,7 +119,7 @@ class BandCaption(CaptionStyle):
         :return: Whether it is the theme's page rather than footage.
         """
         mean = band.pixels.reshape(-1, 3).mean(axis=0)
-        page = np.array(tuple(self.theme.page.to_rgb_bytes()))
+        page = np.array(red_green_blue_bytes(self.theme.page))
         return bool(np.abs(mean - page).max() <= self.page_likeness)
 
 

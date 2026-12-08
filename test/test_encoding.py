@@ -20,7 +20,7 @@ from krrood.units import DataSize
 FRAME_SIZE = Resolution(width=320, height=480)
 FRAMES_PER_SECOND = 20
 VIDEO_LENGTH = timedelta(seconds=2)
-SIZE_BUDGET = DataSize.of_bytes(1_000_000)
+SIZE_BUDGET = DataSize.from_bytes(count=1_000_000)
 BACKGROUND_GREY = 30
 SQUARE_COLOUR = (250, 120, 30)
 SQUARE_ROWS = slice(100, 200)
@@ -77,7 +77,7 @@ def test_the_encoded_file_has_the_timeline_size_rate_and_length(
 
 
 def test_the_encoded_file_stays_inside_its_size_budget(encoded: VideoFile) -> None:
-    assert DataSize(0) < encoded.size <= SIZE_BUDGET
+    assert DataSize(magnitude=0) < encoded.size <= SIZE_BUDGET
 
 
 def test_the_frames_read_back_resemble_the_ones_written(encoded: VideoFile) -> None:

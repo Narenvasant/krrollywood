@@ -87,7 +87,7 @@ class VideoFile(Video):
         """
         How much it takes on disk.
         """
-        return DataSize.of_bytes(self.path.stat().st_size)
+        return DataSize.from_bytes(count=self.path.stat().st_size)
 
     def _opened(self) -> cv2.VideoCapture:
         """
@@ -234,7 +234,9 @@ class H264Encoder:
         :param duration: How long the video plays.
         :return: The bit rate that fills the budget over that time, less headroom.
         """
-        return BitRate.filling(size_budget, duration).scaled(self.bit_rate_headroom)
+        return BitRate.filling(amount=size_budget, duration=duration).scaled(
+            factor=self.bit_rate_headroom
+        )
 
     def _keep_losslessly(self, timeline: VideoTimeline, master: Path) -> None:
         """
@@ -298,11 +300,19 @@ class H264Encoder:
                 "-pix_fmt",
                 self.pixel_format,
                 "-b:v",
-                str(bit_rate.per_second.magnitude),
+                str(bit_rate.amount_per_second.magnitude),
                 "-maxrate",
-                str(bit_rate.scaled(self.peak_bit_rate_factor).per_second.magnitude),
+                str(
+                    bit_rate.scaled(
+                        factor=self.peak_bit_rate_factor
+                    ).amount_per_second.magnitude
+                ),
                 "-bufsize",
-                str(bit_rate.over(self.rate_control_buffer).magnitude),
+                str(
+                    bit_rate.accumulated_amount(
+                        duration=self.rate_control_buffer
+                    ).magnitude
+                ),
                 "-passlogfile",
                 str(log_prefix),
                 "-movflags",

@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from krrollywood.frame import Frame
+from krrollywood.frame import Frame, red_green_blue_bytes
 from krrollywood.theme import VideoTheme
 from krrollywood.timeline import Overlay
 
@@ -40,6 +40,6 @@ class ProgressBar(Overlay):
         width = frame.resolution.width
         played = round(width * min(max(moment / runs_for, 0.0), 1.0))
         drawn = frame.pixels.copy()
-        drawn[: self.thickness, :played] = tuple(self.theme.accent.to_rgb_bytes())
-        drawn[: self.thickness, played:] = tuple(self.theme.panel.to_rgb_bytes())
+        drawn[: self.thickness, :played] = red_green_blue_bytes(self.theme.accent)
+        drawn[: self.thickness, played:] = red_green_blue_bytes(self.theme.panel)
         return Frame(drawn)

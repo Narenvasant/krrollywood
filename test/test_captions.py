@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy as np
 
 from krrollywood.captions import BandCaption, BoxedCaption, Subtitled
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Frame, Resolution, red_green_blue_bytes
 from krrollywood.narration import NarratedLine, NarratedTimeline, Narration, SpokenLine
 from krrollywood.speech import SoundChannel
 from krrollywood.subtitles import SubtitleCue, SubtitleRoom
@@ -183,7 +183,7 @@ def test_a_boxed_caption_is_written_light_on_a_shaded_box_over_the_bottom_of_the
     ]
     assert box_rows.min() > resolution.height / 2
     assert 0 < box_columns.min() and box_columns.max() < resolution.width - 1
-    assert tuple(style.theme.footage_text.to_rgb_bytes()) in inks_of(Frame(box))
+    assert red_green_blue_bytes(style.theme.footage_text) in inks_of(Frame(box))
     assert (written.pixels[: box_rows.min()] == WHITE).all()
     assert (written.pixels[box_rows.max() + 1 :] == WHITE).all()
 
@@ -205,5 +205,5 @@ def test_a_band_caption_on_the_page_of_its_theme_is_written_in_its_text_colour()
     written = subtitled.frame_at(WHILE_CAPTIONED)
     band = written.pixels[band_rows(written)]
     edge = 10
-    assert tuple(theme.text.to_rgb_bytes()) in inks_of(Frame(band))
-    assert (band[:, :edge] == tuple(theme.page.to_rgb_bytes())).all()  # not shaded
+    assert red_green_blue_bytes(theme.text) in inks_of(Frame(band))
+    assert (band[:, :edge] == red_green_blue_bytes(theme.page)).all()  # not shaded

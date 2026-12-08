@@ -142,8 +142,8 @@ starts and how much silence follows it.
 
 ## Size
 
-Sizes are `krrood.units.DataSize` and bit rates `krrood.units.BitRate` (`DataSize.of_bytes(40_000)`,
-`BitRate(DataSize(64_000))` for 64 kilobits a second). The file may take
+Sizes are `krrood.units.DataSize` and bit rates `krrood.units.BitRate` (`DataSize.from_bytes(count=40_000)`,
+`BitRate(amount_per_second=DataSize(magnitude=64_000))` for 64 kilobits a second). The file may take
 `VideoProduction.picture_bit_rate` over its length; for a video that must fit another
 size, such as a venue's, subclass `VideoProduction` and override `size_allowed_for`.
 `encoder=H264Encoder(preset=EncoderPreset.FAST)` encodes a quick draft.

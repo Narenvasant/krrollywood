@@ -24,7 +24,7 @@ from krrood.units import BitRate, DataSize
 
 TRACK_FILE = Path("track")
 INPUT_INDEX = 2
-NARRATION_BIT_RATE = BitRate(DataSize(48_000))
+NARRATION_BIT_RATE = BitRate(amount_per_second=DataSize(magnitude=48_000))
 
 # %% the tracks
 
@@ -49,7 +49,7 @@ def test_the_narration_is_encoded_at_its_bit_rate() -> None:
         INPUT_INDEX
     )
     assert options[options.index("-b:a") + 1] == str(
-        NARRATION_BIT_RATE.per_second.magnitude
+        NARRATION_BIT_RATE.amount_per_second.magnitude
     )
 
 
@@ -63,10 +63,12 @@ def test_the_sound_takes_the_narration_over_the_video_and_the_subtitle_allowance
 ):
     multiplexer = MediaMultiplexer(
         ffmpeg=FfmpegEncoderProgram(Path("ffmpeg")),
-        audio_bit_rate=BitRate(DataSize(8_000)),
-        subtitle_allowance=DataSize(100),
+        audio_bit_rate=BitRate(amount_per_second=DataSize(magnitude=8_000)),
+        subtitle_allowance=DataSize(magnitude=100),
     )
-    assert multiplexer.size_of_sound(timedelta(seconds=10)) == DataSize(80_100)
+    assert multiplexer.size_of_sound(timedelta(seconds=10)) == DataSize(
+        magnitude=80_100
+    )
 
 
 # %% the tracks joined

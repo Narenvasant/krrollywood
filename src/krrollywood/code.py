@@ -11,7 +11,7 @@ from enum import StrEnum
 from pygments.lexer import Lexer
 from pygments.lexers import PythonLexer
 from pygments.token import Comment, Keyword, Name, Number, Operator, String
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import Color
 from typing_extensions import TYPE_CHECKING, Sequence
 

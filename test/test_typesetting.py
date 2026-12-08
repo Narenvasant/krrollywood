@@ -6,7 +6,7 @@ width.
 from __future__ import annotations
 
 import numpy as np
-from semantic_digital_twin.spatial_types.spatial_types import Point2
+from krrood_spatial_math.spatial_types import Point2
 
 from krrollywood.frame import Resolution
 from krrollywood.typesetting import Anchor, TextSize, Typesetting

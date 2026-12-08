@@ -77,7 +77,7 @@ class NarrationTrack(Track):
             "-c:a",
             "aac",
             "-b:a",
-            str(self.bit_rate.per_second.magnitude),
+            str(self.bit_rate.amount_per_second.magnitude),
             "-ac",
             "1",
             "-metadata:s:a:0",
@@ -118,14 +118,16 @@ class MediaMultiplexer:
     The program that joins the streams.
     """
 
-    audio_bit_rate: BitRate = field(default_factory=lambda: BitRate(DataSize(64_000)))
+    audio_bit_rate: BitRate = field(
+        default_factory=lambda: BitRate(amount_per_second=DataSize(magnitude=64_000))
+    )
     """
     How much data each second of narration is encoded into: one channel of speech needs
     no more.
     """
 
     subtitle_allowance: DataSize = field(
-        default_factory=lambda: DataSize.of_bytes(40_000)
+        default_factory=lambda: DataSize.from_bytes(count=40_000)
     )
     """
     What is set aside for the subtitle track and what joining the streams adds to the
@@ -138,7 +140,10 @@ class MediaMultiplexer:
         :return: What the narration and the subtitles take over it, to keep out of the
             picture's budget.
         """
-        return self.audio_bit_rate.over(duration) + self.subtitle_allowance
+        return (
+            self.audio_bit_rate.accumulated_amount(duration=duration)
+            + self.subtitle_allowance
+        )
 
     def joined(
         self,

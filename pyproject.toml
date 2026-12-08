@@ -26,7 +26,9 @@ dependencies = [
     "opencv-python",
     "pillow",
     "pygments",  # cuts code into the tokens it is coloured by
-    "semantic_digital_twin",
+    "semantic_digital_twin>=26.11.0",
+    "krrood_synchronization",  # only to pin its source below
+    "physics_simulators",  # only to pin its source below
     "typing_extensions",
 ]
 
@@ -47,3 +49,9 @@ include = ["krrollywood*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "krrollywood._version.__version__" }
+
+[tool.uv.sources]
+# Released with semantic_digital_twin 26.11.0 but never published to PyPI: taken from the
+# commit of the monorepo that versions them 26.11.0.
+krrood_synchronization = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "896524d51291d4386c2b14b0e771c3b5cc940516", subdirectory = "domain_models/krrood_synchronization" }
+physics_simulators = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "896524d51291d4386c2b14b0e771c3b5cc940516", subdirectory = "physics_simulators" }

@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy as np
 from numpy.typing import NDArray
 
-from krrollywood.frame import Frame
+from krrollywood.frame import Frame, red_green_blue_bytes
 from krrollywood.slides import TabularDataRow, TabularDataSlide, HeldSlide, TextCard
 from krrollywood.theme import VideoTheme
 
@@ -71,6 +71,6 @@ def test_slides_are_drawn_on_the_page_of_their_theme_in_its_text_colour() -> Non
         TabularDataSlide("On the real robot", ROWS, theme=theme),
     ):
         pixels = slide.frame_at(timedelta(0)).pixels
-        assert (pixels[:THEME_TOP_BLANK_ROWS] == tuple(theme.page.to_rgb_bytes())).all()
+        assert (pixels[:THEME_TOP_BLANK_ROWS] == red_green_blue_bytes(theme.page)).all()
         inks = {tuple(pixel) for pixel in pixels.reshape(-1, 3)}
-        assert tuple(theme.text.to_rgb_bytes()) in inks
+        assert red_green_blue_bytes(theme.text) in inks
