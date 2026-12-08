@@ -1311,6 +1311,7 @@ source = { editable = "." }
 dependencies = [
     { name = "imageio-ffmpeg" },
     { name = "krrood" },
+    { name = "krrood-spatial-math" },
     { name = "krrood-synchronization" },
     { name = "matplotlib" },
     { name = "numpy" },
@@ -1335,6 +1336,7 @@ requires-dist = [
     { name = "imageio-ffmpeg" },
     { name = "kokoro-onnx", marker = "extra == 'narrator'", specifier = ">=0.6" },
     { name = "krrood" },
+    { name = "krrood-spatial-math" },
     { name = "krrood-synchronization", git = "https://github.com/cram2/cognitive_robot_abstract_machine?subdirectory=domain_models%2Fkrrood_synchronization&rev=896524d51291d4386c2b14b0e771c3b5cc940516" },
     { name = "matplotlib" },
     { name = "numpy" },

@@ -21,6 +21,7 @@ dynamic = ["version"]
 dependencies = [
     "imageio-ffmpeg",  # encodes with the ffmpeg binary it ships
     "krrood",
+    "krrood_spatial_math",
     "matplotlib",
     "numpy",
     "opencv-python",
