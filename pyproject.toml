@@ -55,3 +55,6 @@ version = { attr = "krrollywood._version.__version__" }
 # commit of the monorepo that versions them 26.11.0.
 krrood_synchronization = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "896524d51291d4386c2b14b0e771c3b5cc940516", subdirectory = "domain_models/krrood_synchronization" }
 physics_simulators = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "896524d51291d4386c2b14b0e771c3b5cc940516", subdirectory = "physics_simulators" }
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
