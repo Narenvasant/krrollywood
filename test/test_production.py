@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.production`: a minimal storyboard made into a narrated mp4,
+Tests for :mod:`krrollywood.production`: a minimal storyboard made into a narrated mp4,
 with its subtitles burned in or as a track, encoded to the size it is allowed.
 """
 
@@ -16,21 +16,21 @@ import imageio_ffmpeg
 import numpy as np
 import pytest
 
-from crollywood.captions import BoxedCaption, Subtitled
-from crollywood.encoding import EncoderPreset, H264Encoder, VideoFile
-from crollywood.frame import Frame, Resolution
-from crollywood.narration import NarratedLine, NarratedScene, Storyboard
-from crollywood.overlays import ProgressBar
-from crollywood.production import Subtitling, VideoProduction
-from crollywood.slides import (
+from krrollywood.captions import BoxedCaption, Subtitled
+from krrollywood.encoding import EncoderPreset, H264Encoder, VideoFile
+from krrollywood.frame import Frame, Resolution
+from krrollywood.narration import NarratedLine, NarratedScene, Storyboard
+from krrollywood.overlays import ProgressBar
+from krrollywood.production import Subtitling, VideoProduction
+from krrollywood.slides import (
     TabularDataRow,
     TabularDataSlide,
     SingleFrameSlide,
     TextCard,
 )
-from crollywood.speech import SoundLevel
-from crollywood.theme import VideoTheme
-from crollywood.timeline import TimelineStyle, Transition
+from krrollywood.speech import SoundLevel
+from krrollywood.theme import VideoTheme
+from krrollywood.timeline import TimelineStyle, Transition
 from krrood.units import DataSize
 
 from .voices import EvenlyPacedTextToSpeech

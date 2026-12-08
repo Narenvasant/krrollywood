@@ -1,6 +1,6 @@
-# crollywood: narrated, subtitled videos
+# krrollywood: narrated, subtitled videos
 
-`crollywood` makes narrated, subtitled mp4 videos out of scenes you write: the
+`krrollywood` makes narrated, subtitled mp4 videos out of scenes you write: the
 results of an experiment, a demonstration of a robot, a walk through a piece of code, an
 explainer of an idea. A
 video is a `Storyboard`: scenes in order, each with the lines of narration that start
@@ -20,10 +20,10 @@ with it. `VideoProduction` then:
 from datetime import timedelta
 from pathlib import Path
 
-from crollywood.narration import NarratedLine, NarratedScene, Storyboard
-from crollywood.production import VideoProduction
-from crollywood.slides import TabularDataRow, TabularDataSlide, TextCard
-from crollywood.timeline import Transition
+from krrollywood.narration import NarratedLine, NarratedScene, Storyboard
+from krrollywood.production import VideoProduction
+from krrollywood.slides import TabularDataRow, TabularDataSlide, TextCard
+from krrollywood.timeline import Transition
 
 storyboard = Storyboard(
     [
@@ -45,7 +45,7 @@ storyboard = Storyboard(
 VideoProduction(storyboard).written_to(Path("pouring.mp4"))
 ```
 
-`test/crollywood_test/test_production.py` makes a video just like this one, with
+`test/test_production.py` makes a video just like this one, with
 a test voice in place of the speech model.
 
 ## Videos and scenes
@@ -116,13 +116,13 @@ scene.
 
 Slow parts of a scene, such as decoded recordings or rendered pictures, can be stored
 with `cache.SceneCache`. It keeps them in the directory the environment variable
-`CROLLYWOOD_CACHE` names (`cache.EnvironmentVariable.CACHE_ROOT`), or in
-`~/.cache/crollywood` by default, so a second render does not recompute them.
+`KRROLLYWOOD_CACHE` names (`cache.EnvironmentVariable.CACHE_ROOT`), or in
+`~/.cache/krrollywood` by default, so a second render does not recompute them.
 
 ## The narrator
 
 By default the lines are spoken by the Kokoro speech model, run locally. Install it
-with the `narrator` extra (`pip install crollywood[narrator]`). Then download
+with the `narrator` extra (`pip install krrollywood[narrator]`). Then download
 `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the
 [kokoro-onnx model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)
 into the `voice` folder of the cache. `KokoroTextToSpeech(voice=..., speed=...)` picks the

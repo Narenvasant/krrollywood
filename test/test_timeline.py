@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.timeline`: scenes laid end to end, dissolving into one
+Tests for :mod:`krrollywood.timeline`: scenes laid end to end, dissolving into one
 another, and read out as a stream of frames at a fixed rate.
 """
 
@@ -9,10 +9,10 @@ from datetime import timedelta
 
 import pytest
 
-from crollywood.exceptions import FramesOfDifferentSizes, MomentOutsideScene
-from crollywood.frame import Frame, Resolution
-from crollywood.slides import SingleFrameSlide
-from crollywood.timeline import (
+from krrollywood.exceptions import FramesOfDifferentSizes, MomentOutsideScene
+from krrollywood.frame import Frame, Resolution
+from krrollywood.slides import SingleFrameSlide
+from krrollywood.timeline import (
     FrameFade,
     TimelineScene,
     TimelineStyle,

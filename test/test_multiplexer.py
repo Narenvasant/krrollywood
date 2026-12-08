@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.multiplexer`: the tracks a video, its narration and its
+Tests for :mod:`krrollywood.multiplexer`: the tracks a video, its narration and its
 subtitles are joined into.
 """
 
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from crollywood.encoding import FfmpegEncoderProgram, VideoFile
-from crollywood.multiplexer import (
+from krrollywood.encoding import FfmpegEncoderProgram, VideoFile
+from krrollywood.multiplexer import (
     Language,
     MediaMultiplexer,
     NarrationTrack,

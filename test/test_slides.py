@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.slides`: a table of data and a text card, drawn in greyscale
+Tests for :mod:`krrollywood.slides`: a table of data and a text card, drawn in greyscale
 on white and held as long as they are told.
 """
 
@@ -11,9 +11,9 @@ from datetime import timedelta
 import numpy as np
 from numpy.typing import NDArray
 
-from crollywood.frame import Frame
-from crollywood.slides import TabularDataRow, TabularDataSlide, HeldSlide, TextCard
-from crollywood.theme import VideoTheme
+from krrollywood.frame import Frame
+from krrollywood.slides import TabularDataRow, TabularDataSlide, HeldSlide, TextCard
+from krrollywood.theme import VideoTheme
 
 ROWS = (
     TabularDataRow("Trials that succeeded", "4 of 4"),

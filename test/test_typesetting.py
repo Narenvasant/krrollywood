@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.typesetting`: text written where asked and broken to fit a
+Tests for :mod:`krrollywood.typesetting`: text written where asked and broken to fit a
 width.
 """
 
@@ -8,8 +8,8 @@ from __future__ import annotations
 import numpy as np
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 
-from crollywood.frame import Resolution
-from crollywood.typesetting import Anchor, TextSize, Typesetting
+from krrollywood.frame import Resolution
+from krrollywood.typesetting import Anchor, TextSize, Typesetting
 
 FRAME_SIZE = Resolution(width=200, height=100)
 TEXT_SIZE = 20

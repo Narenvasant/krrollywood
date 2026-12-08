@@ -19,7 +19,7 @@ import numpy as np
 from numpy.typing import NDArray
 from krrood.ormatic.utils import classproperty
 
-from crollywood.cache import SceneCache
+from krrollywood.cache import SceneCache
 
 # %% how loud
 

@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.shading`: areas of a frame shaded towards black, evenly or
+Tests for :mod:`krrollywood.shading`: areas of a frame shaded towards black, evenly or
 deepening from their top edge.
 """
 
@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from crollywood.exceptions import DarknessOutOfRange
-from crollywood.frame import Frame, Resolution
-from crollywood.shading import EvenShade, GradientShade
+from krrollywood.exceptions import DarknessOutOfRange
+from krrollywood.frame import Frame, Resolution
+from krrollywood.shading import EvenShade, GradientShade
 
 FRAME_SIZE = Resolution(width=200, height=100)
 GREY = 200

@@ -15,10 +15,10 @@ from semantic_digital_twin.spatial_types.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import Color
 from typing_extensions import TYPE_CHECKING, Sequence
 
-from crollywood.frame import Frame
-from crollywood.lettering import FontFace
-from crollywood.theme import VideoTheme
-from crollywood.typesetting import Anchor, Typesetting
+from krrollywood.frame import Frame
+from krrollywood.lettering import FontFace
+from krrollywood.theme import VideoTheme
+from krrollywood.typesetting import Anchor, Typesetting
 
 if TYPE_CHECKING:
     from pygments.token import _TokenType

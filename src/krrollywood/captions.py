@@ -12,13 +12,13 @@ import numpy as np
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 from typing_extensions import Sequence
 
-from crollywood.frame import Frame
-from crollywood.narration import NarratedTimeline
-from crollywood.shading import EvenShade, GradientShade, Shade
-from crollywood.subtitles import SubtitleCue, SubtitleRoom
-from crollywood.theme import VideoTheme
-from crollywood.timeline import VideoTimeline
-from crollywood.typesetting import Anchor, TextSize, Typesetting
+from krrollywood.frame import Frame
+from krrollywood.narration import NarratedTimeline
+from krrollywood.shading import EvenShade, GradientShade, Shade
+from krrollywood.subtitles import SubtitleCue, SubtitleRoom
+from krrollywood.theme import VideoTheme
+from krrollywood.timeline import VideoTimeline
+from krrollywood.typesetting import Anchor, TextSize, Typesetting
 
 # %% how the rows are drawn
 

@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 
 from semantic_digital_twin.world_description.geometry import Color
 
-from crollywood.frame import Frame, Resolution
-from crollywood.lettering import FontFace, Typeface
-from crollywood.typesetting import Typesetting
+from krrollywood.frame import Frame, Resolution
+from krrollywood.lettering import FontFace, Typeface
+from krrollywood.typesetting import Typesetting
 
 
 @dataclass(frozen=True)

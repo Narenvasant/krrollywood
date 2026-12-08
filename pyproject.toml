@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "crollywood"
+name = "krrollywood"
 authors = [
     { name = "Abdelrhman Bassiouny", email = "abassiou@uni-bremen.de" },
     { name = "Naren Vasantakumaar", email = "naren.vasant@gmail.com" },
@@ -39,11 +39,11 @@ dev = [
 ]
 
 [project.urls]
-"Source" = 'https://github.com/cram2/cognitive_robot_abstract_machine'
+"Source" = 'https://github.com/cram2/krrollywood'
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["crollywood*"]
+include = ["krrollywood*"]
 
 [tool.setuptools.dynamic]
-version = { attr = "crollywood._version.__version__" }
+version = { attr = "krrollywood._version.__version__" }

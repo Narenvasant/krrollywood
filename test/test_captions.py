@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.captions`: subtitles drawn into the picture, in the band
+Tests for :mod:`krrollywood.captions`: subtitles drawn into the picture, in the band
 every scene keeps clear or on a box over the bottom of the frame.
 """
 
@@ -10,14 +10,14 @@ from datetime import timedelta
 
 import numpy as np
 
-from crollywood.captions import BandCaption, BoxedCaption, Subtitled
-from crollywood.frame import Frame, Resolution
-from crollywood.narration import NarratedLine, NarratedTimeline, Narration, SpokenLine
-from crollywood.speech import SoundChannel
-from crollywood.subtitles import SubtitleCue, SubtitleRoom
-from crollywood.theme import VideoTheme
-from crollywood.slides import SingleFrameSlide
-from crollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
+from krrollywood.captions import BandCaption, BoxedCaption, Subtitled
+from krrollywood.frame import Frame, Resolution
+from krrollywood.narration import NarratedLine, NarratedTimeline, Narration, SpokenLine
+from krrollywood.speech import SoundChannel
+from krrollywood.subtitles import SubtitleCue, SubtitleRoom
+from krrollywood.theme import VideoTheme
+from krrollywood.slides import SingleFrameSlide
+from krrollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
 
 from .marks import ProgressStamp, stamped_value
 

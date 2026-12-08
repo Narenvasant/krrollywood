@@ -1,10 +1,10 @@
 """
-Tests for :mod:`crollywood.lettering`: the fonts a typeface sets each face in.
+Tests for :mod:`krrollywood.lettering`: the fonts a typeface sets each face in.
 """
 
 from __future__ import annotations
 
-from crollywood.lettering import FontFace, FontName, FontStyle, Typeface
+from krrollywood.lettering import FontFace, FontName, FontStyle, Typeface
 
 FONT_SIZE = 20
 

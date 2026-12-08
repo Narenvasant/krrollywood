@@ -12,12 +12,12 @@ from datetime import timedelta
 from enum import StrEnum
 from pathlib import Path
 
-from crollywood.captions import BandCaption, CaptionStyle, Subtitled
-from crollywood.encoding import H264Encoder, VideoFile
-from crollywood.multiplexer import MediaMultiplexer
-from crollywood.narration import NarratedTimeline, Storyboard
-from crollywood.speech import KokoroTextToSpeech, TextToSpeech
-from crollywood.timeline import TimelineStyle, VideoTimeline
+from krrollywood.captions import BandCaption, CaptionStyle, Subtitled
+from krrollywood.encoding import H264Encoder, VideoFile
+from krrollywood.multiplexer import MediaMultiplexer
+from krrollywood.narration import NarratedTimeline, Storyboard
+from krrollywood.speech import KokoroTextToSpeech, TextToSpeech
+from krrollywood.timeline import TimelineStyle, VideoTimeline
 from krrood.units import BitRate, DataSize
 
 logger = logging.getLogger(__name__)
@@ -59,7 +59,7 @@ class VideoProduction:
     timeline_style: TimelineStyle = field(default_factory=TimelineStyle)
     """
     How the scenes are played: the frame rate, the dissolve between them and what is
-    drawn over every frame, such as a :class:`~crollywood.overlays.ProgressBar`.
+    drawn over every frame, such as a :class:`~krrollywood.overlays.ProgressBar`.
     """
 
     subtitling: Subtitling = Subtitling.BURNED_IN

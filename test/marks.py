@@ -8,8 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 
-from crollywood.frame import Frame
-from crollywood.timeline import Overlay
+from krrollywood.frame import Frame
+from krrollywood.timeline import Overlay
 
 
 @dataclass

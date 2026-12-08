@@ -10,14 +10,14 @@ from datetime import timedelta
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import PlanarBoundingBox
 
-from crollywood.footage import FootageFrame, ViewOfTheRun
-from crollywood.frame import Frame, Resolution
-from crollywood.lettering import FontFace
-from crollywood.shading import EvenShade, Shade
-from crollywood.theme import VideoTheme
-from crollywood.timeline import FrameFade
-from crollywood.typesetting import Anchor, TextSize, Typesetting
-from crollywood.video import Video
+from krrollywood.footage import FootageFrame, ViewOfTheRun
+from krrollywood.frame import Frame, Resolution
+from krrollywood.lettering import FontFace
+from krrollywood.shading import EvenShade, Shade
+from krrollywood.theme import VideoTheme
+from krrollywood.timeline import FrameFade
+from krrollywood.typesetting import Anchor, TextSize, Typesetting
+from krrollywood.video import Video
 
 # %% the frame filled with footage
 

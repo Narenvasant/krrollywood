@@ -19,9 +19,9 @@ from enum import Enum, auto
 from krrood.patterns.role import Role
 from typing_extensions import Iterator
 
-from crollywood.exceptions import FramesOfDifferentSizes, MomentOutsideScene
-from crollywood.frame import Frame, Resolution
-from crollywood.video import Video
+from krrollywood.exceptions import FramesOfDifferentSizes, MomentOutsideScene
+from krrollywood.frame import Frame, Resolution
+from krrollywood.video import Video
 
 # %% fading
 

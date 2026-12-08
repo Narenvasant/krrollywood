@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy as np
 from numpy.typing import NDArray
 
-from crollywood.speech import SoundLevel, SoundChannel, TextToSpeech
+from krrollywood.speech import SoundLevel, SoundChannel, TextToSpeech
 
 
 @dataclass

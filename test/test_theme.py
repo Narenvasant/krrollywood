@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.theme`: the colours and fonts scenes draw in.
+Tests for :mod:`krrollywood.theme`: the colours and fonts scenes draw in.
 """
 
 from __future__ import annotations
@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 
-from crollywood.frame import Frame, Resolution
-from crollywood.lettering import FontFace
-from crollywood.theme import VideoTheme
+from krrollywood.frame import Frame, Resolution
+from krrollywood.lettering import FontFace
+from krrollywood.theme import VideoTheme
 
 FRAME_SIZE = Resolution(width=200, height=100)
 TEXT_SIZE = 24

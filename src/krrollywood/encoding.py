@@ -19,11 +19,11 @@ import imageio_ffmpeg
 import numpy as np
 from typing_extensions import Sequence
 
-from crollywood.exceptions import EncodingFailed, NothingToRead
-from crollywood.frame import Frame, Resolution
-from crollywood.timeline import VideoTimeline
+from krrollywood.exceptions import EncodingFailed, NothingToRead
+from krrollywood.frame import Frame, Resolution
+from krrollywood.timeline import VideoTimeline
 from krrood.units import BitRate, DataSize
-from crollywood.video import Video
+from krrollywood.video import Video
 
 # %% the encoder's names
 
@@ -35,7 +35,7 @@ class PixelFormat(StrEnum):
 
     RGB24 = "rgb24"
     """
-    A byte each of red, green and blue per pixel: what a :class:`~crollywood.frame.Frame`
+    A byte each of red, green and blue per pixel: what a :class:`~krrollywood.frame.Frame`
     holds.
     """
 

@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.narration`: the lines the voice says over the scenes, where
+Tests for :mod:`krrollywood.narration`: the lines the voice says over the scenes, where
 each starts, that none runs into the next, the subtitles cut from them, and the
 soundtrack they are laid on.
 """
@@ -13,9 +13,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from crollywood.exceptions import NarrationOverrun
-from crollywood.frame import Frame, Resolution
-from crollywood.narration import (
+from krrollywood.exceptions import NarrationOverrun
+from krrollywood.frame import Frame, Resolution
+from krrollywood.narration import (
     NarratedLine,
     NarratedScene,
     NarratedTimeline,
@@ -24,11 +24,11 @@ from crollywood.narration import (
     SpokenLine,
     Storyboard,
 )
-from crollywood.speech import SoundChannel
-from crollywood.subtitles import SubtitleCue, SubtitleRoom
-from crollywood.slides import HeldSlide, SingleFrameSlide
-from crollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
-from crollywood.video import Video
+from krrollywood.speech import SoundChannel
+from krrollywood.subtitles import SubtitleCue, SubtitleRoom
+from krrollywood.slides import HeldSlide, SingleFrameSlide
+from krrollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
+from krrollywood.video import Video
 
 from .voices import EvenlyPacedTextToSpeech
 

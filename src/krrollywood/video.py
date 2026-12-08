@@ -7,7 +7,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from datetime import timedelta
 
-from crollywood.frame import Frame
+from krrollywood.frame import Frame
 
 # %% a video
 

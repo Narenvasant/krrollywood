@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.overlays`: the progress bar drawn over the whole video.
+Tests for :mod:`krrollywood.overlays`: the progress bar drawn over the whole video.
 """
 
 from __future__ import annotations
@@ -10,11 +10,11 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from crollywood.frame import Frame, Resolution
-from crollywood.overlays import ProgressBar
-from crollywood.theme import VideoTheme
-from crollywood.slides import SingleFrameSlide
-from crollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
+from krrollywood.frame import Frame, Resolution
+from krrollywood.overlays import ProgressBar
+from krrollywood.theme import VideoTheme
+from krrollywood.slides import SingleFrameSlide
+from krrollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
 
 FRAME_SIZE = Resolution(width=200, height=100)
 RUNS_FOR = timedelta(seconds=4)

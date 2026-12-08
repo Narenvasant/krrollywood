@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.frame`: frames of a size, pictures pasted and fitted into
+Tests for :mod:`krrollywood.frame`: frames of a size, pictures pasted and fitted into
 them, and the shapes drawn on them.
 """
 
@@ -11,7 +11,7 @@ import pytest
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import Color
 
-from crollywood.frame import Frame, Pixel, PixelBox, Resolution
+from krrollywood.frame import Frame, Pixel, PixelBox, Resolution
 
 FRAME_SIZE = Resolution(width=200, height=100)
 PICTURE_GREY = 200

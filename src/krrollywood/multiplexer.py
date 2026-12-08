@@ -11,7 +11,7 @@ from datetime import timedelta
 from enum import StrEnum
 from pathlib import Path
 
-from crollywood.encoding import FfmpegEncoderProgram, VideoFile
+from krrollywood.encoding import FfmpegEncoderProgram, VideoFile
 from krrood.units import BitRate, DataSize
 
 # %% the tracks of the mp4

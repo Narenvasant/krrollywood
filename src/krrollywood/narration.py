@@ -17,11 +17,11 @@ import numpy as np
 from krrood.patterns.role import Role
 from typing_extensions import Sequence
 
-from crollywood.exceptions import NarrationOverrun
-from crollywood.speech import SoundChannel, TextToSpeech
-from crollywood.subtitles import SubRipFile, SubtitleCue, SubtitleRoom
-from crollywood.slides import HeldSlide
-from crollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
+from krrollywood.exceptions import NarrationOverrun
+from krrollywood.speech import SoundChannel, TextToSpeech
+from krrollywood.subtitles import SubRipFile, SubtitleCue, SubtitleRoom
+from krrollywood.slides import HeldSlide
+from krrollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
 
 # %% a line and its speech
 

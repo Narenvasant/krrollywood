@@ -12,8 +12,8 @@ import numpy as np
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 from semantic_digital_twin.world_description.geometry import Color
 
-from crollywood.frame import Frame
-from crollywood.lettering import FontFace, Typeface
+from krrollywood.frame import Frame
+from krrollywood.lettering import FontFace, Typeface
 
 
 class TextSize(IntEnum):

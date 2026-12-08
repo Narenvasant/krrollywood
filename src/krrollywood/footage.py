@@ -12,11 +12,11 @@ from datetime import timedelta
 from krrood.patterns.role import Role
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 
-from crollywood.frame import Frame
-from crollywood.lettering import FontFace
-from crollywood.theme import VideoTheme
-from crollywood.typesetting import Anchor, TextSize, Typesetting
-from crollywood.video import Video
+from krrollywood.frame import Frame
+from krrollywood.lettering import FontFace
+from krrollywood.theme import VideoTheme
+from krrollywood.typesetting import Anchor, TextSize, Typesetting
+from krrollywood.video import Video
 
 # %% what of a picture is shown
 

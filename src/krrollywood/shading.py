@@ -13,8 +13,8 @@ from numpy.typing import NDArray
 from PIL import Image, ImageDraw
 from semantic_digital_twin.world_description.geometry import PlanarBoundingBox
 
-from crollywood.exceptions import DarknessOutOfRange
-from crollywood.frame import Frame, PixelBox
+from krrollywood.exceptions import DarknessOutOfRange
+from krrollywood.frame import Frame, PixelBox
 
 # %% a shade
 

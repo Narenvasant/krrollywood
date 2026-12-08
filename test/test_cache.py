@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.cache`: where the kept pictures and readings lie.
+Tests for :mod:`krrollywood.cache`: where the kept pictures and readings lie.
 """
 
 from __future__ import annotations
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from crollywood.cache import EnvironmentVariable, SceneCache
-from crollywood.frame import Resolution
+from krrollywood.cache import EnvironmentVariable, SceneCache
+from krrollywood.frame import Resolution
 
 # %% where the cache lies
 

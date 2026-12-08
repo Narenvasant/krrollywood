@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.speech`: sound written and read as a wave file, speech
+Tests for :mod:`krrollywood.speech`: sound written and read as a wave file, speech
 trimmed and levelled, and the Kokoro speech model's lines kept on disk.
 """
 
@@ -13,9 +13,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from crollywood.cache import SceneCache
-from crollywood.narration import NarratedLine
-from crollywood.speech import (
+from krrollywood.cache import SceneCache
+from krrollywood.narration import NarratedLine
+from krrollywood.speech import (
     KokoroLanguage,
     KokoroTextToSpeech,
     KokoroVoice,

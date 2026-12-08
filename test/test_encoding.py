@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.encoding`: frames written out as an H.264 video that fits a
+Tests for :mod:`krrollywood.encoding`: frames written out as an H.264 video that fits a
 size budget, and the file that came out read back.
 """
 
@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from crollywood.encoding import FfmpegEncoderProgram, H264Encoder, VideoFile
-from crollywood.exceptions import NothingToRead
-from crollywood.frame import Frame, Resolution
-from crollywood.slides import SingleFrameSlide
-from crollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
+from krrollywood.encoding import FfmpegEncoderProgram, H264Encoder, VideoFile
+from krrollywood.exceptions import NothingToRead
+from krrollywood.frame import Frame, Resolution
+from krrollywood.slides import SingleFrameSlide
+from krrollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
 from krrood.units import DataSize
 
 FRAME_SIZE = Resolution(width=320, height=480)

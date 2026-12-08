@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.footage` and :mod:`crollywood.footage_playback`:
+Tests for :mod:`krrollywood.footage` and :mod:`krrollywood.footage_playback`:
 
 footage framed, filling the frame at a speed with a second view in its corner, and a
 title over it.
@@ -14,15 +14,15 @@ import numpy as np
 import pytest
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 
-from crollywood.footage import FootageFrame, Framing, ViewOfTheRun
-from crollywood.footage_playback import (
+from krrollywood.footage import FootageFrame, Framing, ViewOfTheRun
+from krrollywood.footage_playback import (
     FootagePlayback,
     InsetStill,
     TitleOverFootage,
 )
-from crollywood.frame import Frame, Resolution
-from crollywood.typesetting import Anchor
-from crollywood.video import Video
+from krrollywood.frame import Frame, Resolution
+from krrollywood.typesetting import Anchor
+from krrollywood.video import Video
 
 NO_TIME = timedelta(0)
 CAMERA_SIZE = Resolution(width=160, height=90)

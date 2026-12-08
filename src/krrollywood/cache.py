@@ -14,7 +14,7 @@ from pathlib import Path
 import cv2
 from typing_extensions import Any
 
-from crollywood.frame import Frame
+from krrollywood.frame import Frame
 
 # %% where the cache lies
 
@@ -24,7 +24,7 @@ class EnvironmentVariable(StrEnum):
     The environment variables the package reads.
     """
 
-    CACHE_ROOT = "CROLLYWOOD_CACHE"
+    CACHE_ROOT = "KRROLLYWOOD_CACHE"
     """
     Where the video keeps what it computed.
     """
@@ -51,7 +51,7 @@ class SceneCache:
 
     @staticmethod
     def configured_root(
-        fallback: Path = Path.home() / ".cache" / "crollywood",
+        fallback: Path = Path.home() / ".cache" / "krrollywood",
     ) -> Path:
         """
         :param fallback: Where the video keeps what it computed when the environment

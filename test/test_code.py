@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.code`: a line of Python cut into pieces, compared with an
+Tests for :mod:`krrollywood.code`: a line of Python cut into pieces, compared with an
 earlier line, and written in colour.
 """
 
@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from semantic_digital_twin.spatial_types.spatial_types import Point2
 
-from crollywood.code import CodeLine, CodeTypesetting, LineSpan, Token
-from crollywood.frame import Frame, Resolution
-from crollywood.lettering import FontFace
-from crollywood.theme import VideoTheme
-from crollywood.typesetting import Typesetting
+from krrollywood.code import CodeLine, CodeTypesetting, LineSpan, Token
+from krrollywood.frame import Frame, Resolution
+from krrollywood.lettering import FontFace
+from krrollywood.theme import VideoTheme
+from krrollywood.typesetting import Typesetting
 
 FRAME_SIZE = Resolution(width=600, height=100)
 CODE_SIZE = 24

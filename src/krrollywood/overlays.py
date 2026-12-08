@@ -7,9 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from crollywood.frame import Frame
-from crollywood.theme import VideoTheme
-from crollywood.timeline import Overlay
+from krrollywood.frame import Frame
+from krrollywood.theme import VideoTheme
+from krrollywood.timeline import Overlay
 
 
 @dataclass

@@ -1,5 +1,5 @@
 """
-Tests for :mod:`crollywood.subtitles`: a line cut into pieces that fit the room a player
+Tests for :mod:`krrollywood.subtitles`: a line cut into pieces that fit the room a player
 gives them, and the SubRip text written from them.
 """
 
@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from crollywood.subtitles import (
+from krrollywood.subtitles import (
     EvenCuts,
     SubRipFile,
     SubtitleCue,

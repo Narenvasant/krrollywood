@@ -13,8 +13,8 @@ from krrood.exceptions import DataclassException
 from typing_extensions import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from crollywood.frame import Resolution
-    from crollywood.narration import NarratedLine
+    from krrollywood.frame import Resolution
+    from krrollywood.narration import NarratedLine
 
 
 @dataclass
