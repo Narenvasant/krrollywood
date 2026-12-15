@@ -15,12 +15,12 @@ from krrood_image.image import ColorImage
 from krrollywood.animation import AnimatedScene
 from krrollywood.cache import SceneCache
 from krrollywood.captions import BoxedCaption
-from krrollywood.drawing import AnimationPalette, ManimRenderer, RenderQuality
+from krrollywood.manim_drawing import ManimRenderer, ManimRenderQuality
 from krrollywood.encoding import EncoderPreset, H264Encoder, VideoFile
 from krrollywood.frame import Resolution
 from krrollywood.narration import NarratedLine, NarratedScene, Storyboard
 from krrollywood.overlays import ProgressBar
-from krrollywood.paintings import TitleCard
+from krrollywood.manim_paintings import ManimTitleCard
 from krrollywood.production import VideoProduction
 from krrollywood.slides import SingleFrameSlide, TextCard
 from krrollywood.speech import SoundLevel
@@ -87,12 +87,12 @@ def mixed_storyboard(*, cache_root: Path) -> Storyboard:
             NarratedScene(
                 role_taker=AnimatedScene(
                     renderer=ManimRenderer(
-                        painting=TitleCard(
+                        painting=ManimTitleCard(
                             heading="Animated", standfirst="in a mixed video"
                         ),
-                        palette=AnimationPalette.from_theme(theme=VideoTheme.dark()),
+                        theme=VideoTheme.dark(),
                         cache=SceneCache(name="test_mixed_video", root=cache_root),
-                        quality=RenderQuality.LOW,
+                        quality=ManimRenderQuality.LOW,
                     ),
                     lines=lines,
                     voice=VOICE,

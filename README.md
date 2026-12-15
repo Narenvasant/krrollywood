@@ -98,23 +98,26 @@ said over it.
 
 Its beats are its lines, one beat per `NarratedLine`. A beat lasts as long as its line
 plus the storyboard's pause, measured through the voice, so nothing has to be timed by
-hand. Each `AnimationStep` of a beat asks for a `length`; the steps are scaled down
-together where they ask for more than the beat has, never stretched to fill it, and
-whatever time is left is waited out. A scene that plays a different number of beats
-than it has lines raises `BeatMiscount`.
+hand. Each step of a beat asks for a `length`; the steps are scaled down together where
+they ask for more than the beat has, never stretched to fill it, and whatever time is
+left is waited out. A scene that plays a different number of beats than it has lines
+raises `BeatMiscount`.
 
-What a scene draws is a `drawing.ScenePainting`: it answers `beats` with the steps to
-play on each beat. `drawing.AnimationPalette.from_theme(theme=...)` reads a `VideoTheme`
-as the colours Manim takes, so animated scenes and slides look like one video. The
-pieces a scene draws are builders, each a dataclass naming what it shows: `Headline`,
-`Chip`, `Card`, `BoxNode`, `ArrowBetween`, `TickMark`, `CrossMark`, `Glow`, `BarChart`,
-`HorizontalBarChart`, `WaffleChart`, `IconRow`, `RunningCount`,
-`DriftingConstellation`, `CodePanel` and `ChapterHeader`. `paintings` holds scenes to
-start from: `TitleCard`, `NumberedCards`, `OverviewCards` and `ClosingCards`.
+`manim_drawing` draws with Manim, and its names say so. What a scene draws is a
+`ManimScenePainting`: it answers `beats` with the `ManimAnimationStep`s to play on each
+beat. Everything is drawn in a `VideoTheme`'s colours and fonts, so animated scenes and
+slides look like one video; colours are `Color`s, and positions `ManimScenePoint`s in
+Manim's units. The pieces a scene draws are builders, each a dataclass naming what it
+shows: `ManimHeadline`, `ManimChip`, `ManimCard`, `ManimBoxNode`, `ManimArrowBetween`,
+`ManimTickMark`, `ManimCrossMark`, `ManimGlow`, `ManimBarChart`,
+`ManimHorizontalBarChart`, `ManimWaffleChart`, `ManimIconRow`, `ManimRunningCount`,
+`ManimDriftingConstellation`, `ManimCodePanel` and `ManimChapterHeader`.
+`manim_paintings` holds scenes to start from: `ManimTitleCard`, `ManimNumberedCards`,
+`ManimOverviewCards` and `ManimClosingCards`.
 
-`drawing.ManimRenderer` draws a scene once, to a lossless clip read back as frames and
-kept in a `SceneCache` keyed by the painting and the lengths of its beats, so the picture
-is compressed only once, where the video is encoded. An animated scene draws no captions
+`ManimRenderer` draws a scene once, to a lossless clip read back as frames and kept in a
+`SceneCache` keyed by the painting and the lengths of its beats, so the picture is
+compressed only once, where the video is encoded. An animated scene draws no captions
 and no progress bar; the production draws both over every scene.
 
 ```python
@@ -122,10 +125,10 @@ from datetime import timedelta
 from pathlib import Path
 
 from krrollywood.animation import AnimatedScene
-from krrollywood.drawing import AnimationPalette, ManimRenderer
+from krrollywood.manim_drawing import ManimRenderer
 from krrollywood.narration import NarratedLine, NarratedScene, Storyboard
 from krrollywood.overlays import ProgressBar
-from krrollywood.paintings import TitleCard
+from krrollywood.manim_paintings import ManimTitleCard
 from krrollywood.production import VideoProduction
 from krrollywood.speech import KokoroTextToSpeech
 from krrollywood.theme import VideoTheme
@@ -136,8 +139,8 @@ pause = timedelta(seconds=0.5)
 lines = (NarratedLine(written="The robot pours into a cup twelve times."),)
 opening = AnimatedScene(
     renderer=ManimRenderer(
-        painting=TitleCard(heading="Pouring in simulation", standfirst="12 runs"),
-        palette=AnimationPalette.from_theme(theme=VideoTheme.dark()),
+        painting=ManimTitleCard(heading="Pouring in simulation", standfirst="12 runs"),
+        theme=VideoTheme.dark(),
     ),
     lines=lines,
     voice=voice,

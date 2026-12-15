@@ -1,7 +1,7 @@
 """
 Drawing an animated scene with Manim: a :class:`~krrollywood.theme.VideoTheme` read as
 Manim's colours, builders of the pieces a scene draws, and a renderer turning the beats
-of a :class:`ScenePainting` into frames.
+of a :class:`ManimScenePainting` into frames.
 
 Manim needs cairo and pango on the machine; :mod:`krrollywood.animation` stays free of it.
 """
@@ -18,13 +18,22 @@ from tempfile import mkdtemp
 import cv2
 import numpy as np
 from krrood.patterns.called_positionally import called_positionally
+from krrood.patterns.classproperty import classproperty
+from krrood.patterns.identifier_and_name import NameT
+from krrood.patterns.interface import Interface
+from krrood_image.color import Color
 from krrood_image.image import ColorImage
+from krrood_spatial_math.coordinate_system import AffineFrame, FrameAxis
+from krrood_spatial_math.point import Point
+from krrood_spatial_math.space import EuclideanSpace
+from krrood_spatial_math.vector import Vector
 from manim import (
     DOWN,
     LEFT,
     ORIGIN,
     RIGHT,
     UP,
+    Animation,
     Arrow,
     Dot,
     FadeOut,
@@ -38,11 +47,13 @@ from manim import (
     Square,
     Text,
     VGroup,
+    ValueTracker,
     VMobject,
     always_redraw,
     tempconfig,
 )
-from typing_extensions import Any, Sequence
+from manim.typing import Point3D, Vector3D
+from typing_extensions import Callable, Sequence
 
 from krrollywood.animation import AnimationRenderer, AnimationStep, BeatSchedule
 from krrollywood.cache import SceneCache
@@ -52,7 +63,7 @@ from krrollywood.theme import VideoTheme
 # %% a theme as Manim takes it
 
 
-class LetterWeight(StrEnum):
+class ManimLetterWeight(StrEnum):
     """
     How heavy the letters of a piece of text are, as Manim names its weights.
     """
@@ -68,76 +79,83 @@ class LetterWeight(StrEnum):
     """
 
 
-@dataclass(frozen=True, kw_only=True)
-class AnimationPalette:
+# %% positions on a Manim scene
+
+
+class ManimScenePlane(EuclideanSpace, Interface):
     """
-    A video's theme read as the hexadecimal colours and the font families Manim takes.
+    The plane a Manim scene is drawn on.
     """
 
-    page: str
+
+class ManimSceneCoordinateSystem(AffineFrame[ManimScenePlane, NameT], Interface):
     """
-    What the frame is filled with behind everything.
+    Manim's coordinates on its scene: from the middle of the frame, ``x`` to the right
+    and ``y`` up, in Manim's units, eight of which make the frame's height.
     """
 
-    text: str
+    @classproperty
+    def axes(cls) -> tuple[FrameAxis, ...]:
+        return (FrameAxis.X, FrameAxis.Y)
+
+
+@dataclass(kw_only=True)
+class ManimSceneVector(Vector[ManimSceneCoordinateSystem, float]):
     """
-    What running text is written in.
+    A displacement across a Manim scene, in Manim's units.
     """
 
-    muted: str
+    x: float
     """
-    What a label beside the subject is written in.
-    """
-
-    hairline: str
-    """
-    What a rule or the shaft of an arrow is drawn in.
+    Units to the right.
     """
 
-    panel: str
+    y: float
     """
-    What a card or a panel is filled with.
-    """
-
-    accent: str
-    """
-    The one colour a video marks what matters with.
+    Units up.
     """
 
-    typeface: str
+    coordinate_system: ManimSceneCoordinateSystem | None = None
     """
-    The family every piece of text is set in.
-    """
-
-    monospace: str
-    """
-    The family a panel of code is set in.
+    The scene coordinate system the displacement is given in; ``None`` where it is not
+    known.
     """
 
-    @classmethod
-    def from_theme(cls, *, theme: VideoTheme) -> AnimationPalette:
+
+@dataclass(kw_only=True)
+class ManimScenePoint(Point[ManimSceneVector]):
+    """
+    A position on a Manim scene.
+    """
+
+    x: float
+    """
+    Units right of the middle of the frame.
+    """
+
+    y: float
+    """
+    Units above the middle of the frame.
+    """
+
+    coordinate_system: ManimSceneCoordinateSystem | None = None
+    """
+    The scene coordinate system the position is given in; ``None`` where it is not
+    known.
+    """
+
+    def to_manim_point(self) -> Point3D:
         """
-        :param theme: The colours and fonts the video is drawn in.
-        :return: The same colours and fonts as Manim takes them.
+        :return: The position as Manim places a point: across, up and a depth of zero.
         """
-        # Manim's text drawing takes a font family only as a plain string, not a StrEnum.
-        return cls(
-            page=theme.page.to_hexadecimal(),
-            text=theme.text.to_hexadecimal(),
-            muted=theme.muted.to_hexadecimal(),
-            hairline=theme.hairline.to_hexadecimal(),
-            panel=theme.panel.to_hexadecimal(),
-            accent=theme.accent.to_hexadecimal(),
-            typeface=str(theme.typeface.regular),
-            monospace=str(theme.typeface.mono),
-        )
+        return np.array([self.x, self.y, 0.0])
 
 
 # %% what one piece of a scene is built from
 
 
 @dataclass(kw_only=True)
-class DrawingBuilder(ABC):
+class ManimDrawingBuilder(ABC):
     """
     One piece a scene draws, named by what it shows.
     """
@@ -150,21 +168,34 @@ class DrawingBuilder(ABC):
 
 
 @dataclass(kw_only=True)
-class ThemedDrawingBuilder(DrawingBuilder, ABC):
+class ThemedManimDrawingBuilder(ManimDrawingBuilder, ABC):
     """
-    A piece drawn in the colours and fonts of a palette.
+    A piece drawn in the colours and fonts of a video's theme.
     """
 
-    palette: AnimationPalette = field(
-        default_factory=lambda: AnimationPalette.from_theme(theme=VideoTheme.neutral())
-    )
+    theme: VideoTheme = field(default_factory=VideoTheme.neutral)
     """
     The colours and fonts it is drawn in.
     """
 
+    @property
+    def text_font(self) -> str:
+        """
+        The family running text is set in, as Manim takes it: a plain string, which a
+        font name of the theme is not.
+        """
+        return str(self.theme.typeface.regular)
+
+    @property
+    def code_font(self) -> str:
+        """
+        The family code is set in, as Manim takes it.
+        """
+        return str(self.theme.typeface.mono)
+
 
 @dataclass(kw_only=True)
-class Headline(ThemedDrawingBuilder):
+class ManimHeadline(ThemedManimDrawingBuilder):
     """
     A piece of text, set large and scaled down so its letters are evenly spaced however
     small it ends up.
@@ -180,12 +211,12 @@ class Headline(ThemedDrawingBuilder):
     The height of its letters once it has been scaled down.
     """
 
-    color: str | None = None
+    color: Color | None = None
     """
-    What it is written in; the palette's text colour where none is given.
+    What it is written in; the theme's text colour where none is given.
     """
 
-    weight: LetterWeight = LetterWeight.NORMAL
+    weight: ManimLetterWeight = ManimLetterWeight.NORMAL
     """
     How heavy its letters are.
     """
@@ -214,9 +245,9 @@ class Headline(ThemedDrawingBuilder):
         )
         drawn = Text(
             self.words,
-            font=self.palette.typeface,
+            font=self.text_font,
             font_size=self.size * factor,
-            color=self.color or self.palette.text,
+            color=(self.color or self.theme.text).to_hexadecimal(),
             weight=self.weight.value,
         )
         return drawn.scale(1.0 / factor)
@@ -233,7 +264,7 @@ class Headline(ThemedDrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class Chip(ThemedDrawingBuilder):
+class ManimChip(ThemedManimDrawingBuilder):
     """
     A short label in a rounded outline, for a state or a name.
     """
@@ -243,7 +274,7 @@ class Chip(ThemedDrawingBuilder):
     What the chip says.
     """
 
-    color: str
+    color: Color
     """
     What its outline is drawn and its inside tinted in.
     """
@@ -269,21 +300,23 @@ class Chip(ThemedDrawingBuilder):
     """
 
     def built(self) -> VGroup:
-        label = Headline(words=self.words, size=self.size, palette=self.palette).built()
+        label = ManimHeadline(
+            words=self.words, size=self.size, theme=self.theme
+        ).built()
         box = RoundedRectangle(
             corner_radius=0.14,
             width=label.width + self.padding_across,
             height=label.height + self.padding_down,
-            stroke_color=self.color,
+            stroke_color=self.color.to_hexadecimal(),
             stroke_width=2,
-            fill_color=self.color,
+            fill_color=self.color.to_hexadecimal(),
             fill_opacity=self.tint,
         )
         return VGroup(box, label.move_to(box))
 
 
 @dataclass(kw_only=True)
-class Card(ThemedDrawingBuilder):
+class ManimCard(ThemedManimDrawingBuilder):
     """
     A panel with a heading and some lines under it.
     """
@@ -298,7 +331,7 @@ class Card(ThemedDrawingBuilder):
     The lines under the heading, one per row.
     """
 
-    color: str
+    color: Color
     """
     What its outline and heading are drawn in.
     """
@@ -328,21 +361,21 @@ class Card(ThemedDrawingBuilder):
             corner_radius=0.18,
             width=self.width,
             height=self.height,
-            stroke_color=self.color,
+            stroke_color=self.color.to_hexadecimal(),
             stroke_width=2,
-            fill_color=self.palette.panel,
+            fill_color=self.theme.panel.to_hexadecimal(),
             fill_opacity=1,
         )
-        heading = Headline(
+        heading = ManimHeadline(
             words=self.heading,
             size=self.heading_size,
             color=self.color,
-            weight=LetterWeight.BOLD,
-            palette=self.palette,
+            weight=ManimLetterWeight.BOLD,
+            theme=self.theme,
         ).built()
         rows = VGroup(
             *[
-                Headline(words=row, size=self.body_size, palette=self.palette).built()
+                ManimHeadline(words=row, size=self.body_size, theme=self.theme).built()
                 for row in self.body
             ]
         ).arrange(DOWN, buff=0.12)
@@ -351,7 +384,7 @@ class Card(ThemedDrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class BoxNode(ThemedDrawingBuilder):
+class ManimBoxNode(ThemedManimDrawingBuilder):
     """
     A label in a rounded box, for one step of a diagram.
     """
@@ -361,7 +394,7 @@ class BoxNode(ThemedDrawingBuilder):
     What the node says.
     """
 
-    color: str
+    color: Color
     """
     What its outline is drawn and its inside tinted in.
     """
@@ -387,26 +420,28 @@ class BoxNode(ThemedDrawingBuilder):
     """
 
     def built(self) -> VGroup:
-        label = Headline(words=self.words, size=self.size, palette=self.palette).built()
+        label = ManimHeadline(
+            words=self.words, size=self.size, theme=self.theme
+        ).built()
         box = RoundedRectangle(
             corner_radius=0.14,
             width=self.width if self.width is not None else label.width + 0.5,
             height=self.height,
-            stroke_color=self.color,
+            stroke_color=self.color.to_hexadecimal(),
             stroke_width=2.5,
-            fill_color=self.color,
+            fill_color=self.color.to_hexadecimal(),
             fill_opacity=self.tint,
         )
         return VGroup(box, label.move_to(box))
 
 
 @dataclass(kw_only=True)
-class TickMark(DrawingBuilder):
+class ManimTickMark(ManimDrawingBuilder):
     """
     A tick, for something that held.
     """
 
-    color: str
+    color: Color
     """
     What it is drawn in.
     """
@@ -422,7 +457,9 @@ class TickMark(DrawingBuilder):
     """
 
     def built(self) -> VMobject:
-        mark = VMobject(stroke_color=self.color, stroke_width=self.thickness)
+        mark = VMobject(
+            stroke_color=self.color.to_hexadecimal(), stroke_width=self.thickness
+        )
         mark.set_points_as_corners(
             [[-0.5, 0.0, 0.0], [-0.15, -0.38, 0.0], [0.55, 0.45, 0.0]]
         )
@@ -430,12 +467,12 @@ class TickMark(DrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class CrossMark(DrawingBuilder):
+class ManimCrossMark(ManimDrawingBuilder):
     """
     A cross, for something that did not hold.
     """
 
-    color: str
+    color: Color
     """
     What it is drawn in.
     """
@@ -454,20 +491,20 @@ class CrossMark(DrawingBuilder):
         first = Line(
             [-0.5, -0.5, 0.0],
             [0.5, 0.5, 0.0],
-            stroke_color=self.color,
+            stroke_color=self.color.to_hexadecimal(),
             stroke_width=self.thickness,
         )
         second = Line(
             [-0.5, 0.5, 0.0],
             [0.5, -0.5, 0.0],
-            stroke_color=self.color,
+            stroke_color=self.color.to_hexadecimal(),
             stroke_width=self.thickness,
         )
         return VGroup(first, second).scale(self.size)
 
 
 @dataclass(kw_only=True)
-class Glow(DrawingBuilder):
+class ManimGlow(ManimDrawingBuilder):
     """
     Layers of widening stroke around a piece, so it reads as lit rather than outlined.
     """
@@ -477,7 +514,7 @@ class Glow(DrawingBuilder):
     The piece the glow surrounds.
     """
 
-    color: str
+    color: Color
     """
     What the glow is drawn in.
     """
@@ -503,7 +540,7 @@ class Glow(DrawingBuilder):
                 self.around.copy()
                 .set_fill(opacity=0)
                 .set_stroke(
-                    self.color,
+                    self.color.to_hexadecimal(),
                     width=self.widest * (layer + 1) / self.layers,
                     opacity=self.opacity,
                 )
@@ -516,7 +553,7 @@ class Glow(DrawingBuilder):
 
 
 @dataclass(frozen=True, kw_only=True)
-class BoundaryPoint:
+class ManimBoundaryPoint:
     """
     Where a line leaving one piece towards another crosses that piece's edge.
     """
@@ -526,7 +563,7 @@ class BoundaryPoint:
     The piece the line leaves.
     """
 
-    toward: Any
+    toward: Point3D
     """
     The point it heads for, as Manim places points.
     """
@@ -536,7 +573,7 @@ class BoundaryPoint:
     How far beyond the edge the point sits, in Manim's units.
     """
 
-    def point(self) -> np.ndarray:
+    def point(self) -> Point3D:
         """
         :return: The point on the piece's edge, or its centre where the point it heads
             for is that centre.
@@ -554,7 +591,7 @@ class BoundaryPoint:
 
 
 @dataclass(kw_only=True)
-class ArrowBetween(DrawingBuilder):
+class ManimArrowBetween(ManimDrawingBuilder):
     """
     An arrow from the edge of one piece to the edge of another.
     """
@@ -569,7 +606,7 @@ class ArrowBetween(DrawingBuilder):
     The piece it points at.
     """
 
-    color: str
+    color: Color
     """
     What it is drawn in.
     """
@@ -591,18 +628,18 @@ class ArrowBetween(DrawingBuilder):
 
     def built(self) -> Arrow:
         return Arrow(
-            BoundaryPoint(
+            ManimBoundaryPoint(
                 piece=self.start,
                 toward=self.end.get_center(),
                 clearance=self.clearance,
             ).point(),
-            BoundaryPoint(
+            ManimBoundaryPoint(
                 piece=self.end,
                 toward=self.start.get_center(),
                 clearance=self.clearance + 0.02,
             ).point(),
             buff=0,
-            color=self.color,
+            color=self.color.to_hexadecimal(),
             stroke_width=self.thickness,
             tip_length=self.tip,
             max_tip_length_to_length_ratio=0.35,
@@ -614,7 +651,7 @@ class ArrowBetween(DrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class DrawnChart:
+class ManimDrawnChart:
     """
     A chart once it has been drawn: its bars and the labels placed against them, so a
     caller grows the same bars it shows.
@@ -650,7 +687,7 @@ class DrawnChart:
             parts.insert(0, self.axis)
         return VGroup(*parts)
 
-    def grown(self, *, edge: Any, lag: float = 0.15) -> LaggedStart:
+    def grown(self, *, edge: Vector3D, lag: float = 0.15) -> LaggedStart:
         """
         :param edge: Which edge the bars grow from, as Manim names directions.
         :param lag: How far one bar's growth trails the one before, as a share.
@@ -662,7 +699,7 @@ class DrawnChart:
 
 
 @dataclass(kw_only=True)
-class BarChart(ThemedDrawingBuilder):
+class ManimBarChart(ThemedManimDrawingBuilder):
     """
     Upright bars on an axis, each labelled under it and valued over it.
     """
@@ -677,14 +714,14 @@ class BarChart(ThemedDrawingBuilder):
     What each bar is called.
     """
 
-    colors: tuple[str, ...]
+    colors: tuple[Color, ...]
     """
     What each bar is filled with.
     """
 
-    origin: tuple[float, float]
+    origin: ManimScenePoint
     """
-    Where the first bar stands, across and up, in Manim's units.
+    Where the first bar stands.
     """
 
     bar_width: float = 0.55
@@ -720,7 +757,7 @@ class BarChart(ThemedDrawingBuilder):
     def built(self) -> VGroup:
         return self.drawn().whole
 
-    def drawn(self) -> DrawnChart:
+    def drawn(self) -> ManimDrawnChart:
         """
         :return: The chart, its labels and values placed against the bars it draws.
         """
@@ -730,52 +767,54 @@ class BarChart(ThemedDrawingBuilder):
                 width=self.bar_width,
                 height=max(value * self.height, 0.02),
                 stroke_width=0,
-                fill_color=color,
+                fill_color=color.to_hexadecimal(),
                 fill_opacity=0.92,
             )
             bar.move_to(
-                [self._bar_x(index=index), self.origin[1], 0.0], aligned_edge=DOWN
+                [self._bar_x(index=index), self.origin.y, 0.0], aligned_edge=DOWN
             )
             bars.add(bar)
         names = VGroup(
             *[
-                Headline(
+                ManimHeadline(
                     words=label,
                     size=self.label_size,
-                    color=self.palette.muted,
-                    palette=self.palette,
+                    color=self.theme.muted,
+                    theme=self.theme,
                 )
                 .built()
                 .next_to(
-                    [self._bar_x(index=index), self.origin[1], 0.0], DOWN, buff=0.15
+                    [self._bar_x(index=index), self.origin.y, 0.0], DOWN, buff=0.15
                 )
                 for index, label in enumerate(self.labels)
             ]
         )
         readings = VGroup(
             *[
-                Headline(
+                ManimHeadline(
                     words=self.reading.format(value),
                     size=self.value_size,
-                    palette=self.palette,
+                    theme=self.theme,
                 )
                 .built()
                 .next_to(bars[index], UP, buff=0.1)
                 for index, value in enumerate(self.values)
             ]
         )
-        return DrawnChart(bars=bars, names=names, readings=readings, axis=self._axis())
+        return ManimDrawnChart(
+            bars=bars, names=names, readings=readings, axis=self._axis()
+        )
 
     def _axis(self) -> Line:
         """
         :return: The rule the bars stand on.
         """
-        left = self.origin[0] - self.bar_width / 2 - 0.15
+        left = self.origin.x - self.bar_width / 2 - 0.15
         right = self._bar_x(index=len(self.values) - 1) + self.bar_width / 2 + 0.15
         return Line(
-            [left, self.origin[1], 0.0],
-            [right, self.origin[1], 0.0],
-            stroke_color=self.palette.hairline,
+            [left, self.origin.y, 0.0],
+            [right, self.origin.y, 0.0],
+            stroke_color=self.theme.hairline.to_hexadecimal(),
             stroke_width=2,
         )
 
@@ -784,11 +823,11 @@ class BarChart(ThemedDrawingBuilder):
         :param index: Which bar, from zero.
         :return: Where it stands across the frame.
         """
-        return self.origin[0] + index * (self.bar_width + self.gap)
+        return self.origin.x + index * (self.bar_width + self.gap)
 
 
 @dataclass(kw_only=True)
-class HorizontalBarChart(ThemedDrawingBuilder):
+class ManimHorizontalBarChart(ThemedManimDrawingBuilder):
     """
     Bars running right from a shared left edge, each named to its left and valued to its
     right.
@@ -804,14 +843,14 @@ class HorizontalBarChart(ThemedDrawingBuilder):
     What each bar is called.
     """
 
-    colors: tuple[str, ...]
+    colors: tuple[Color, ...]
     """
     What each bar is filled with.
     """
 
-    origin: tuple[float, float]
+    origin: ManimScenePoint
     """
-    Where the topmost bar begins, across and up, in Manim's units.
+    Where the topmost bar begins.
     """
 
     scale: float
@@ -847,7 +886,7 @@ class HorizontalBarChart(ThemedDrawingBuilder):
     def built(self) -> VGroup:
         return self.drawn().whole
 
-    def drawn(self) -> DrawnChart:
+    def drawn(self) -> ManimDrawnChart:
         """
         :return: The chart, its names and values placed against the bars it draws.
         """
@@ -857,17 +896,17 @@ class HorizontalBarChart(ThemedDrawingBuilder):
                 width=max(abs(value) * self.scale, 0.02),
                 height=self.bar_height,
                 stroke_width=0,
-                fill_color=color,
+                fill_color=color.to_hexadecimal(),
                 fill_opacity=0.92,
             )
             bar.move_to(
-                [self.origin[0], self._bar_y(index=index), 0.0],
+                [self.origin.x, self._bar_y(index=index), 0.0],
                 aligned_edge=LEFT if value >= 0 else RIGHT,
             )
             bars.add(bar)
         names = VGroup(
             *[
-                Headline(words=label, size=self.label_size, palette=self.palette)
+                ManimHeadline(words=label, size=self.label_size, theme=self.theme)
                 .built()
                 .next_to(bars[index], LEFT, buff=0.2)
                 for index, label in enumerate(self.labels)
@@ -875,28 +914,28 @@ class HorizontalBarChart(ThemedDrawingBuilder):
         )
         readings = VGroup(
             *[
-                Headline(
+                ManimHeadline(
                     words=self.reading.format(value),
                     size=self.value_size,
-                    palette=self.palette,
+                    theme=self.theme,
                 )
                 .built()
                 .next_to(bars[index], RIGHT, buff=0.15)
                 for index, value in enumerate(self.values)
             ]
         )
-        return DrawnChart(bars=bars, names=names, readings=readings)
+        return ManimDrawnChart(bars=bars, names=names, readings=readings)
 
     def _bar_y(self, *, index: int) -> float:
         """
         :param index: Which bar, from zero.
         :return: Where it sits down the frame.
         """
-        return self.origin[1] - index * (self.bar_height + self.gap)
+        return self.origin.y - index * (self.bar_height + self.gap)
 
 
 @dataclass(kw_only=True)
-class WaffleChart(ThemedDrawingBuilder):
+class ManimWaffleChart(ThemedManimDrawingBuilder):
     """
     A grid of squares, as many of them coloured as the share asks for, filling from the
     bottom row upwards.
@@ -907,7 +946,7 @@ class WaffleChart(ThemedDrawingBuilder):
     How much of the grid is coloured, from none to all.
     """
 
-    color: str
+    color: Color
     """
     What the coloured squares are filled with.
     """
@@ -933,7 +972,7 @@ class WaffleChart(ThemedDrawingBuilder):
                 Square(
                     self.cell,
                     stroke_width=0,
-                    fill_color=self.palette.hairline,
+                    fill_color=self.theme.hairline.to_hexadecimal(),
                     fill_opacity=0.22,
                 )
                 for _ in range(self.side * self.side)
@@ -959,13 +998,16 @@ class WaffleChart(ThemedDrawingBuilder):
         :return: Those squares filling one after another.
         """
         return LaggedStart(
-            *[square.animate.set_fill(self.color, 0.95) for square in colored],
+            *[
+                square.animate.set_fill(self.color.to_hexadecimal(), 0.95)
+                for square in colored
+            ],
             lag_ratio=lag,
         )
 
 
 @dataclass(kw_only=True)
-class IconRow(ThemedDrawingBuilder):
+class ManimIconRow(ThemedManimDrawingBuilder):
     """
     A row of small squares, the first of them coloured, for a count out of a total.
     """
@@ -980,7 +1022,7 @@ class IconRow(ThemedDrawingBuilder):
     How many squares the row holds.
     """
 
-    color: str
+    color: Color
     """
     What the coloured squares are filled with.
     """
@@ -1002,8 +1044,8 @@ class IconRow(ThemedDrawingBuilder):
                     self.size,
                     stroke_width=0,
                     fill_color=(
-                        self.color if index < self.colored else self.palette.hairline
-                    ),
+                        self.color if index < self.colored else self.theme.hairline
+                    ).to_hexadecimal(),
                     fill_opacity=0.95 if index < self.colored else 0.25,
                 )
                 for index in range(self.total)
@@ -1013,14 +1055,14 @@ class IconRow(ThemedDrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class RunningCount(ThemedDrawingBuilder):
+class ManimRunningCount(ThemedManimDrawingBuilder):
     """
     A number redrawn every frame from a value that is being animated.
     """
 
-    tracker: Any
+    tracker: ValueTracker
     """
-    What holds the value, as Manim's value tracker does.
+    What holds the value.
     """
 
     reading: str
@@ -1028,12 +1070,12 @@ class RunningCount(ThemedDrawingBuilder):
     How the value is written, taking it as a whole number.
     """
 
-    anchor: Any
+    anchor: ManimScenePoint
     """
-    Where the number sits, as Manim places points.
+    Where the number sits.
     """
 
-    color: str
+    color: Color
     """
     What it is written in.
     """
@@ -1046,15 +1088,15 @@ class RunningCount(ThemedDrawingBuilder):
     def built(self) -> Mobject:
         return always_redraw(
             lambda: (
-                Headline(
+                ManimHeadline(
                     words=self.reading.format(round(self.tracker.get_value())),
                     size=self.size,
                     color=self.color,
-                    weight=LetterWeight.BOLD,
-                    palette=self.palette,
+                    weight=ManimLetterWeight.BOLD,
+                    theme=self.theme,
                 )
                 .built()
-                .move_to(self.anchor)
+                .move_to(self.anchor.to_manim_point())
             )
         )
 
@@ -1063,12 +1105,12 @@ class RunningCount(ThemedDrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class DriftingConstellation(DrawingBuilder):
+class ManimDriftingConstellation(ManimDrawingBuilder):
     """
     A faint network of dots joined by lines, turning slowly behind everything else.
     """
 
-    color: str
+    color: Color
     """
     What its dots and lines are drawn in.
     """
@@ -1122,7 +1164,12 @@ class DriftingConstellation(DrawingBuilder):
         ]
         drawn_dots = VGroup(
             *[
-                Dot(point, radius=0.035, color=self.color, fill_opacity=0.45)
+                Dot(
+                    point,
+                    radius=0.035,
+                    color=self.color.to_hexadecimal(),
+                    fill_opacity=0.45,
+                )
                 for point in points
             ]
         )
@@ -1136,7 +1183,7 @@ class DriftingConstellation(DrawingBuilder):
                     Line(
                         points[first],
                         points[second],
-                        stroke_color=self.color,
+                        stroke_color=self.color.to_hexadecimal(),
                         stroke_width=1.2,
                         stroke_opacity=0.04
                         + 0.16 * (self.joined_within - apart) / self.joined_within,
@@ -1160,7 +1207,7 @@ class DriftingConstellation(DrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class CodePanel(ThemedDrawingBuilder):
+class ManimCodePanel(ThemedManimDrawingBuilder):
     """
     Lines of code set in one width, each indented as it was written.
     """
@@ -1180,14 +1227,11 @@ class CodePanel(ThemedDrawingBuilder):
     How far apart two lines sit, in Manim's units.
     """
 
-    left: float = -5.6
+    top_left: ManimScenePoint = field(
+        default_factory=lambda: ManimScenePoint(x=-5.6, y=2.35)
+    )
     """
-    Where every line begins across the frame, before its indent, in Manim's units.
-    """
-
-    top: float = 2.35
-    """
-    Where the first line sits up the frame, in Manim's units.
+    Where the first line begins, before its indent.
     """
 
     factor: float = 4.0
@@ -1204,7 +1248,7 @@ class CodePanel(ThemedDrawingBuilder):
         scale = 1.0 / self.factor
         probe = Text(
             "M" * self.letters_measured,
-            font=self.palette.monospace,
+            font=self.code_font,
             font_size=self.size * self.factor,
         ).scale(scale)
         letter_width = probe.width / self.letters_measured
@@ -1212,15 +1256,15 @@ class CodePanel(ThemedDrawingBuilder):
         for index, line in enumerate(self.lines):
             text = Text(
                 line.strip(),
-                font=self.palette.monospace,
+                font=self.code_font,
                 font_size=self.size * self.factor,
-                color=self.palette.text,
+                color=self.theme.text.to_hexadecimal(),
             ).scale(scale)
             indent = len(line) - len(line.lstrip())
             text.move_to(
                 [
-                    self.left + indent * letter_width,
-                    self.top - index * self.line_gap,
+                    self.top_left.x + indent * letter_width,
+                    self.top_left.y - index * self.line_gap,
                     0.0,
                 ],
                 aligned_edge=LEFT,
@@ -1230,7 +1274,7 @@ class CodePanel(ThemedDrawingBuilder):
 
 
 @dataclass(kw_only=True)
-class ChapterHeader(ThemedDrawingBuilder):
+class ManimChapterHeader(ThemedManimDrawingBuilder):
     """
     A chapter's number and title, small, in the frame's top left corner.
     """
@@ -1257,18 +1301,18 @@ class ChapterHeader(ThemedDrawingBuilder):
 
     def built(self) -> VGroup:
         label = VGroup(
-            Headline(
+            ManimHeadline(
                 words=self.number,
                 size=self.size,
-                color=self.palette.accent,
-                weight=LetterWeight.BOLD,
-                palette=self.palette,
+                color=self.theme.accent,
+                weight=ManimLetterWeight.BOLD,
+                theme=self.theme,
             ).built(),
-            Headline(
+            ManimHeadline(
                 words=self.title,
                 size=self.size,
-                color=self.palette.muted,
-                palette=self.palette,
+                color=self.theme.muted,
+                theme=self.theme,
             ).built(),
         ).arrange(RIGHT, buff=0.18)
         return label.to_corner(UP + LEFT, buff=self.inset)
@@ -1277,25 +1321,38 @@ class ChapterHeader(ThemedDrawingBuilder):
 # %% what a scene draws
 
 
+@dataclass(frozen=True, kw_only=True)
+class ManimAnimationStep(AnimationStep):
+    """
+    A step of a beat, as Manim plays it.
+    """
+
+    drawn: tuple[Animation | Callable[[], Animation | Sequence[Animation]], ...] = ()
+    """
+    What Manim plays for the step, each an animation or something that makes one, or
+    several, once the steps before have run; a step with none waits.
+    """
+
+
 @dataclass(kw_only=True)
-class ScenePainting(ABC):
+class ManimScenePainting(ABC):
     """
     What one animated scene draws, and what it plays on each of its beats.
     """
 
     @abstractmethod
     def beats(
-        self, *, painter: ScenePainter, palette: AnimationPalette
-    ) -> list[tuple[AnimationStep, ...]]:
+        self, *, painter: ManimScenePainter, theme: VideoTheme
+    ) -> list[tuple[ManimAnimationStep, ...]]:
         """
         :param painter: The Manim scene the steps are played on.
-        :param palette: The colours and fonts to draw in.
+        :param theme: The colours and fonts to draw in.
         :return: The steps to play on each beat, one tuple per beat.
         """
 
 
 @dataclass(eq=False, kw_only=True)
-class ScenePainter(Scene):
+class ManimScenePainter(Scene):
     """
     The Manim scene an animated scene's steps are played on: it plays one beat at a
     time, scaling its steps down to fit the beat and waiting out whatever is left.
@@ -1303,7 +1360,7 @@ class ScenePainter(Scene):
     It adds no sound and no captions; the production does both.
     """
 
-    painting: ScenePainting
+    painting: ManimScenePainting
     """
     What the scene draws.
     """
@@ -1313,7 +1370,7 @@ class ScenePainter(Scene):
     The beats it plays against.
     """
 
-    palette: AnimationPalette
+    theme: VideoTheme
     """
     The colours and fonts it draws in.
     """
@@ -1343,11 +1400,11 @@ class ScenePainter(Scene):
         :raises BeatMiscount: If it played a different number of beats than there are
             lines.
         """
-        for steps in self.painting.beats(painter=self, palette=self.palette):
+        for steps in self.painting.beats(painter=self, theme=self.theme):
             self.play_beat(steps=steps)
         self.schedule.check_played(played_beats=self.played_beats)
 
-    def play_beat(self, *, steps: Sequence[AnimationStep]) -> None:
+    def play_beat(self, *, steps: Sequence[ManimAnimationStep]) -> None:
         """
         Play one beat's steps, then wait out the rest of the beat.
 
@@ -1366,13 +1423,13 @@ class ScenePainter(Scene):
             self.wait(waiting.total_seconds())
 
     @staticmethod
-    def _resolved(*, step: AnimationStep) -> list[Any]:
+    def _resolved(*, step: ManimAnimationStep) -> list[Animation]:
         """
         :param step: One step of a beat.
         :return: What it plays, building whatever it left until the steps before had
             run.
         """
-        drawn: list[Any] = []
+        drawn: list[Animation] = []
         for item in step.drawn:
             if not callable(item) or isinstance(item, Mobject):
                 drawn.append(item)
@@ -1381,7 +1438,7 @@ class ScenePainter(Scene):
             drawn.extend(made if isinstance(made, (list, tuple)) else [made])
         return drawn
 
-    def faded_out(self, *, keeping: Sequence[Mobject] = ()) -> list[Any]:
+    def faded_out(self, *, keeping: Sequence[Mobject] = ()) -> list[FadeOut]:
         """
         :param keeping: What stays on the frame.
         :return: Everything else on the frame fading out.
@@ -1394,7 +1451,7 @@ class ScenePainter(Scene):
 # %% rendering a painting to frames
 
 
-class RenderQuality(StrEnum):
+class ManimRenderQuality(StrEnum):
     """
     How finely Manim draws, as it names its qualities.
     """
@@ -1417,14 +1474,12 @@ class ManimRenderer(AnimationRenderer):
     beats reads them back instead of drawing again.
     """
 
-    painting: ScenePainting
+    painting: ManimScenePainting
     """
     What the scene draws.
     """
 
-    palette: AnimationPalette = field(
-        default_factory=lambda: AnimationPalette.from_theme(theme=VideoTheme.neutral())
-    )
+    theme: VideoTheme = field(default_factory=VideoTheme.neutral)
     """
     The colours and fonts it draws in.
     """
@@ -1435,7 +1490,7 @@ class ManimRenderer(AnimationRenderer):
     given.
     """
 
-    quality: RenderQuality = RenderQuality.HIGH
+    quality: ManimRenderQuality = ManimRenderQuality.HIGH
     """
     How finely Manim draws.
     """
@@ -1512,7 +1567,7 @@ class ManimRenderer(AnimationRenderer):
             "pixel_width": resolution.width,
             "pixel_height": resolution.height,
             "frame_rate": frames_per_second,
-            "background_color": self.palette.page,
+            "background_color": self.theme.page.to_hexadecimal(),
             "format": "mov",
             "movie_file_extension": ".mov",
             "write_to_movie": True,
@@ -1522,8 +1577,8 @@ class ManimRenderer(AnimationRenderer):
             "media_dir": str(working),
         }
         with tempconfig(settings):
-            painter = ScenePainter(
-                painting=self.painting, schedule=schedule, palette=self.palette
+            painter = ManimScenePainter(
+                painting=self.painting, schedule=schedule, theme=self.theme
             )
             painter.render()
             frames = self._read(clip=painter.renderer.file_writer.movie_file_path)

@@ -13,7 +13,7 @@ from datetime import timedelta
 from functools import cached_property
 
 from krrood_image.image import ColorImage
-from typing_extensions import Any, Sequence
+from typing_extensions import Sequence
 
 from krrollywood.exceptions import BeatMiscount
 from krrollywood.frame import Resolution
@@ -27,19 +27,13 @@ from krrollywood.video import Video
 @dataclass(frozen=True, kw_only=True)
 class AnimationStep:
     """
-    One step of a beat: whatever plays together.
+    One step of a beat: whatever plays together, which a renderer's subclass names.
     """
 
     length: timedelta = timedelta(seconds=1)
     """
     How long the step runs where its beat has room for it; the steps of a beat that ask
     for more time than it has are scaled down together.
-    """
-
-    drawn: tuple[Any, ...] = ()
-    """
-    What the drawing library plays for the step, each either something it can play or
-    something returning one once the steps before have run; a step with none waits.
     """
 
 

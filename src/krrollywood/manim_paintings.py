@@ -1,7 +1,7 @@
 """
 Animated scenes to start a video from.
 
-Each is a :class:`~krrollywood.drawing.ScenePainting` holding only what it shows, so a
+Each is a :class:`~krrollywood.manim_drawing.ManimScenePainting` holding only what it shows, so a
 video writes its own words and keeps the look of the package. None of them draws a
 progress bar or a caption; the production draws both over every scene.
 """
@@ -23,23 +23,23 @@ from manim import (
     VGroup,
 )
 
-from krrollywood.animation import AnimationStep
-from krrollywood.drawing import (
-    AnimationPalette,
-    Card,
-    ChapterHeader,
-    DriftingConstellation,
-    Headline,
-    LetterWeight,
-    ScenePainter,
-    ScenePainting,
+from krrollywood.manim_drawing import (
+    ManimAnimationStep,
+    ManimCard,
+    ManimChapterHeader,
+    ManimDriftingConstellation,
+    ManimHeadline,
+    ManimLetterWeight,
+    ManimScenePainter,
+    ManimScenePainting,
 )
+from krrollywood.theme import VideoTheme
 
 # %% a title
 
 
 @dataclass(kw_only=True)
-class TitleCard(ScenePainting):
+class ManimTitleCard(ManimScenePainting):
     """
     A title and a line under it, over a drifting background: the opening of a video.
 
@@ -73,42 +73,42 @@ class TitleCard(ScenePainting):
     """
 
     def beats(
-        self, *, painter: ScenePainter, palette: AnimationPalette
-    ) -> list[tuple[AnimationStep, ...]]:
-        background = DriftingConstellation(color=palette.accent).built()
-        heading = Headline(
+        self, *, painter: ManimScenePainter, theme: VideoTheme
+    ) -> list[tuple[ManimAnimationStep, ...]]:
+        background = ManimDriftingConstellation(color=theme.accent).built()
+        heading = ManimHeadline(
             words=self.heading,
             size=self.heading_size,
-            weight=LetterWeight.BOLD,
-            palette=palette,
+            weight=ManimLetterWeight.BOLD,
+            theme=theme,
         ).fitted_to(width=self.widest)
-        standfirst = Headline(
+        standfirst = ManimHeadline(
             words=self.standfirst,
             size=self.standfirst_size,
-            color=palette.muted,
-            palette=palette,
+            color=theme.muted,
+            theme=theme,
         ).fitted_to(width=self.widest)
         title = VGroup(heading, standfirst).arrange(DOWN, buff=0.28)
         rule = Line(
             LEFT * 1.4,
             RIGHT * 1.4,
-            stroke_color=palette.accent,
+            stroke_color=theme.accent.to_hexadecimal(),
             stroke_width=4,
         ).next_to(title, DOWN, buff=0.38)
         painter.add(background)
-        beats: list[tuple[AnimationStep, ...]] = [
+        beats: list[tuple[ManimAnimationStep, ...]] = [
             (
-                AnimationStep(
+                ManimAnimationStep(
                     length=timedelta(seconds=0.9),
                     drawn=(FadeIn(heading, shift=UP * 0.2),),
                 ),
-                AnimationStep(
+                ManimAnimationStep(
                     length=timedelta(seconds=0.6),
                     drawn=(FadeIn(standfirst), GrowFromCenter(rule)),
                 ),
             )
         ]
-        beats.extend((AnimationStep(),) for _ in range(painter.beat_count - 1))
+        beats.extend((ManimAnimationStep(),) for _ in range(painter.beat_count - 1))
         return beats
 
 
@@ -133,7 +133,7 @@ class NumberedCard:
 
 
 @dataclass(kw_only=True)
-class NumberedCards(ScenePainting):
+class ManimNumberedCards(ManimScenePainting):
     """
     Numbered cards revealed one per beat, under a chapter header: a list the narration
     walks through.
@@ -165,19 +165,19 @@ class NumberedCards(ScenePainting):
     """
 
     def beats(
-        self, *, painter: ScenePainter, palette: AnimationPalette
-    ) -> list[tuple[AnimationStep, ...]]:
+        self, *, painter: ManimScenePainter, theme: VideoTheme
+    ) -> list[tuple[ManimAnimationStep, ...]]:
         painter.add(
-            ChapterHeader(
-                number=self.number, title=self.heading, palette=palette
+            ManimChapterHeader(
+                number=self.number, title=self.heading, theme=theme
             ).built()
         )
         built = [
-            Card(
+            ManimCard(
                 heading=card.number,
                 body=(card.words,),
-                color=palette.accent,
-                palette=palette,
+                color=theme.accent,
+                theme=theme,
                 width=self.card_width,
                 height=self.card_height,
             ).built()
@@ -185,7 +185,8 @@ class NumberedCards(ScenePainting):
         ]
         VGroup(*built).arrange(RIGHT, buff=0.4)
         return [
-            (AnimationStep(drawn=(FadeIn(card, shift=UP * 0.3),)),) for card in built
+            (ManimAnimationStep(drawn=(FadeIn(card, shift=UP * 0.3),)),)
+            for card in built
         ]
 
 
@@ -210,7 +211,7 @@ class CardText:
 
 
 @dataclass(kw_only=True)
-class OverviewCards(ScenePainting):
+class ManimOverviewCards(ManimScenePainting):
     """
     Cards shown together, then held: what a video is about, in one frame.
     """
@@ -231,31 +232,31 @@ class OverviewCards(ScenePainting):
     """
 
     def beats(
-        self, *, painter: ScenePainter, palette: AnimationPalette
-    ) -> list[tuple[AnimationStep, ...]]:
+        self, *, painter: ManimScenePainter, theme: VideoTheme
+    ) -> list[tuple[ManimAnimationStep, ...]]:
         painter.add(
-            ChapterHeader(
-                number=self.number, title=self.heading, palette=palette
+            ManimChapterHeader(
+                number=self.number, title=self.heading, theme=theme
             ).built()
         )
         built = [
-            Card(
+            ManimCard(
                 heading=card.heading,
                 body=card.body,
-                color=palette.accent,
-                palette=palette,
+                color=theme.accent,
+                theme=theme,
             ).built()
             for card in self.cards
         ]
         VGroup(*built).arrange(RIGHT, buff=0.35)
-        beats: list[tuple[AnimationStep, ...]] = [
+        beats: list[tuple[ManimAnimationStep, ...]] = [
             (
-                AnimationStep(
+                ManimAnimationStep(
                     drawn=tuple(FadeIn(card, shift=UP * 0.25) for card in built)
                 ),
             )
         ]
-        beats.extend((AnimationStep(),) for _ in range(painter.beat_count - 1))
+        beats.extend((ManimAnimationStep(),) for _ in range(painter.beat_count - 1))
         return beats
 
 
@@ -263,7 +264,7 @@ class OverviewCards(ScenePainting):
 
 
 @dataclass(kw_only=True)
-class ClosingCards(ScenePainting):
+class ManimClosingCards(ManimScenePainting):
     """
     A card per point to take away, one per beat, replaced by a closing line on the last
     beat.
@@ -295,31 +296,34 @@ class ClosingCards(ScenePainting):
     """
 
     def beats(
-        self, *, painter: ScenePainter, palette: AnimationPalette
-    ) -> list[tuple[AnimationStep, ...]]:
+        self, *, painter: ManimScenePainter, theme: VideoTheme
+    ) -> list[tuple[ManimAnimationStep, ...]]:
         painter.add(
-            ChapterHeader(
-                number=self.number, title=self.heading, palette=palette
+            ManimChapterHeader(
+                number=self.number, title=self.heading, theme=theme
             ).built()
         )
         built = [
-            Card(
+            ManimCard(
                 heading=point.heading,
                 body=point.body,
-                color=palette.accent,
-                palette=palette,
+                color=theme.accent,
+                theme=theme,
             ).built()
             for point in self.points
         ]
         shown = VGroup(*built).arrange(RIGHT, buff=0.35)
-        beats: list[tuple[AnimationStep, ...]] = [
-            (AnimationStep(drawn=(FadeIn(card, shift=UP * 0.25),)),) for card in built
+        beats: list[tuple[ManimAnimationStep, ...]] = [
+            (ManimAnimationStep(drawn=(FadeIn(card, shift=UP * 0.25),)),)
+            for card in built
         ]
-        farewell = Headline(
+        farewell = ManimHeadline(
             words=self.farewell,
             size=self.farewell_size,
-            weight=LetterWeight.BOLD,
-            palette=palette,
+            weight=ManimLetterWeight.BOLD,
+            theme=theme,
         ).built()
-        beats.append((AnimationStep(drawn=(ReplacementTransform(shown, farewell),)),))
+        beats.append(
+            (ManimAnimationStep(drawn=(ReplacementTransform(shown, farewell),)),)
+        )
         return beats

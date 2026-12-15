@@ -1,5 +1,5 @@
 """
-Tests for :mod:`krrollywood.drawing` and :mod:`krrollywood.paintings`: a theme read as
+Tests for :mod:`krrollywood.manim_drawing` and :mod:`krrollywood.manim_paintings`: a theme read as
 Manim colours, the drawing builders, and a small animated scene rendered at low quality.
 """
 
@@ -11,24 +11,25 @@ import numpy as np
 import pytest
 from manim import FadeIn
 
-from krrollywood.animation import AnimatedScene, AnimationStep
+from krrollywood.animation import AnimatedScene
 from krrollywood.cache import SceneCache
-from krrollywood.drawing import (
-    AnimationPalette,
-    BarChart,
-    BoxNode,
-    Chip,
-    CrossMark,
-    Headline,
-    HorizontalBarChart,
+from krrollywood.manim_drawing import (
+    ManimAnimationStep,
+    ManimBarChart,
+    ManimBoxNode,
+    ManimChip,
+    ManimCrossMark,
+    ManimHeadline,
+    ManimHorizontalBarChart,
     ManimRenderer,
-    RenderQuality,
-    TickMark,
+    ManimRenderQuality,
+    ManimScenePoint,
+    ManimTickMark,
 )
 from krrollywood.exceptions import BeatMiscount
 from krrollywood.frame import Resolution
 from krrollywood.narration import NarratedLine
-from krrollywood.paintings import NumberedCard, NumberedCards, TitleCard
+from krrollywood.manim_paintings import NumberedCard, ManimNumberedCards, ManimTitleCard
 from krrollywood.theme import VideoTheme
 
 from ..voices import EvenlyPacedTextToSpeech
@@ -50,106 +51,99 @@ The silence between two lines of a scene.
 
 
 @pytest.fixture
-def palette() -> AnimationPalette:
+def theme() -> VideoTheme:
     """
-    The dark theme read as Manim colours.
+    The dark theme.
     """
-    return AnimationPalette.from_theme(theme=VideoTheme.dark())
+    return VideoTheme.dark()
 
 
-# %% a theme read as Manim colours
+# %% positions and colours as Manim takes them
 
 
-def test_a_palette_carries_the_colours_of_its_theme(
-    palette: AnimationPalette,
-) -> None:
+def test_a_scene_point_is_placed_where_manim_places_it() -> None:
     """
-    Every colour of the palette is its theme's, written as Manim takes it.
+    A point is placed at its across and up, at no depth.
     """
-    theme = VideoTheme.dark()
+    point = ManimScenePoint(x=1.5, y=-2.0)
 
-    assert palette.page == theme.page.to_hexadecimal()
-    assert palette.text == theme.text.to_hexadecimal()
-    assert palette.accent == theme.accent.to_hexadecimal()
-    assert palette.typeface == theme.typeface.regular
+    assert point.to_manim_point().tolist() == [point.x, point.y, 0.0]
 
 
-def test_a_palette_of_another_theme_differs_from_the_dark_one(
-    palette: AnimationPalette,
-) -> None:
+def test_a_headline_is_written_in_the_themes_text_colour(theme: VideoTheme) -> None:
     """
-    The neutral theme's page is not the dark theme's.
+    Without a colour of its own, text takes the theme's text colour.
     """
-    neutral = AnimationPalette.from_theme(theme=VideoTheme.neutral())
+    drawn = ManimHeadline(words="Coloured", theme=theme).built()
 
-    assert neutral.page != palette.page
+    assert drawn.get_color().to_hex().upper() == theme.text.to_hexadecimal()
 
 
 # %% the drawing builders
 
 
-def test_a_headline_is_drawn(palette: AnimationPalette) -> None:
+def test_a_headline_is_drawn(theme: VideoTheme) -> None:
     """
     A headline is drawn as text that takes up room.
     """
-    drawn = Headline(words="A heading", size=28, palette=palette).built()
+    drawn = ManimHeadline(words="A heading", size=28, theme=theme).built()
 
     assert drawn.height > 0
     assert drawn.width > 0
 
 
-def test_a_chip_wraps_its_label(palette: AnimationPalette) -> None:
+def test_a_chip_wraps_its_label(theme: VideoTheme) -> None:
     """
     A chip's outline is larger than its label every way.
     """
-    box, label = Chip(words="ready", color=palette.accent, palette=palette).built()
+    box, label = ManimChip(words="ready", color=theme.accent, theme=theme).built()
 
     assert box.width > label.width
     assert box.height > label.height
 
 
-def test_a_box_node_given_a_width_takes_it(palette: AnimationPalette) -> None:
+def test_a_box_node_given_a_width_takes_it(theme: VideoTheme) -> None:
     """
     A box node given a width is drawn that wide, whatever its label needs.
     """
-    node = BoxNode(words="step", color=palette.accent, palette=palette, width=4.0)
+    node = ManimBoxNode(words="step", color=theme.accent, theme=theme, width=4.0)
 
     assert node.built()[0].width == pytest.approx(node.width)
 
 
-def test_a_tick_and_a_cross_are_drawn(palette: AnimationPalette) -> None:
+def test_a_tick_and_a_cross_are_drawn(theme: VideoTheme) -> None:
     """
     A tick and a cross are drawn as marks that take up room.
     """
-    tick = TickMark(color=palette.accent, size=0.4).built()
-    cross = CrossMark(color=palette.accent, size=0.4).built()
+    tick = ManimTickMark(color=theme.accent, size=0.4).built()
+    cross = ManimCrossMark(color=theme.accent, size=0.4).built()
 
     assert tick.width > 0
     assert cross.width > 0
 
 
-def test_a_step_carries_what_it_draws(palette: AnimationPalette) -> None:
+def test_a_step_carries_what_it_draws(theme: VideoTheme) -> None:
     """
     A step keeps what Manim plays for it.
     """
-    shown = FadeIn(Headline(words="Step", palette=palette).built())
+    shown = FadeIn(ManimHeadline(words="Step", theme=theme).built())
 
-    assert AnimationStep(drawn=(shown,)).drawn == (shown,)
+    assert ManimAnimationStep(drawn=(shown,)).drawn == (shown,)
 
 
 # %% charts draw once, so a caller grows the bars it shows
 
 
-def test_a_bar_chart_shows_the_bars_it_drew(palette: AnimationPalette) -> None:
+def test_a_bar_chart_shows_the_bars_it_drew(theme: VideoTheme) -> None:
     """
     The chart as one piece holds the very bars it drew, one per value.
     """
-    chart = BarChart(
+    chart = ManimBarChart(
         values=(0.4, 0.8),
         labels=("first", "second"),
-        colors=(palette.accent, palette.muted),
-        origin=(0.0, 0.0),
-        palette=palette,
+        colors=(theme.accent, theme.muted),
+        origin=ManimScenePoint(x=0.0, y=0.0),
+        theme=theme,
     )
 
     drawn = chart.drawn()
@@ -159,18 +153,18 @@ def test_a_bar_chart_shows_the_bars_it_drew(palette: AnimationPalette) -> None:
 
 
 def test_a_horizontal_bar_chart_places_its_names_left_of_its_own_bars(
-    palette: AnimationPalette,
+    theme: VideoTheme,
 ) -> None:
     """
     Each name ends where its bar begins, or before.
     """
-    drawn = HorizontalBarChart(
+    drawn = ManimHorizontalBarChart(
         values=(1.0, 2.0),
         labels=("first", "second"),
-        colors=(palette.accent, palette.muted),
-        origin=(0.0, 0.0),
+        colors=(theme.accent, theme.muted),
+        origin=ManimScenePoint(x=0.0, y=0.0),
         scale=1.0,
-        palette=palette,
+        theme=theme,
     ).drawn()
 
     for bar, name in zip(drawn.bars, drawn.names):
@@ -187,14 +181,14 @@ def rendered(tmp_path_factory: pytest.TempPathFactory) -> AnimatedScene:
     """
     scene = AnimatedScene(
         renderer=ManimRenderer(
-            painting=TitleCard(
+            painting=ManimTitleCard(
                 heading="A rendered title", standfirst="drawn by a test"
             ),
-            palette=AnimationPalette.from_theme(theme=VideoTheme.dark()),
+            theme=VideoTheme.dark(),
             cache=SceneCache(
                 name="test_title_card", root=tmp_path_factory.mktemp("animation")
             ),
-            quality=RenderQuality.LOW,
+            quality=ManimRenderQuality.LOW,
         ),
         lines=(
             NarratedLine(written="First beat."),
@@ -264,22 +258,22 @@ def test_a_rendered_scene_is_read_back_from_the_cache(
 
 
 def test_a_painting_that_plays_more_beats_than_there_are_lines_is_refused(
-    palette: AnimationPalette,
+    theme: VideoTheme,
 ) -> None:
     """
     Three cards revealed one per beat over one line is refused.
     """
     scene = AnimatedScene(
         renderer=ManimRenderer(
-            painting=NumberedCards(
+            painting=ManimNumberedCards(
                 heading="Three cards",
                 cards=tuple(
                     NumberedCard(number=f"0{index}", words=words)
                     for index, words in enumerate(("One", "Two", "Three"), start=1)
                 ),
             ),
-            palette=palette,
-            quality=RenderQuality.LOW,
+            theme=theme,
+            quality=ManimRenderQuality.LOW,
         ),
         lines=(NarratedLine(written="Only one line."),),
         voice=VOICE,
