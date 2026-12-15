@@ -11,11 +11,13 @@ from enum import StrEnum
 from pygments.lexer import Lexer
 from pygments.lexers import PythonLexer
 from pygments.token import Comment, Keyword, Name, Number, Operator, String
-from krrood_spatial_math.spatial_types import Point2
-from semantic_digital_twin.world_description.geometry import Color
+from krrood_image.coordinates import ImagePoint
+from krrood_image.color import Color
 from typing_extensions import TYPE_CHECKING, Sequence
 
-from krrollywood.frame import Frame
+
+from krrood_image.coordinates import ImageBox
+from krrood_image.image import ColorImage
 from krrollywood.lettering import FontFace
 from krrollywood.theme import VideoTheme
 from krrollywood.typesetting import Anchor, Typesetting
@@ -230,11 +232,11 @@ class CodeTypesetting:
     def written(
         self,
         *,
-        frame: Frame,
+        frame: ColorImage,
         line: CodeLine,
-        at: Point2,
+        at: ImagePoint,
         marked: Sequence[LineSpan] = (),
-    ) -> Frame:
+    ) -> ColorImage:
         """
         :param frame: The frame written on.
         :param line: The line.
@@ -247,7 +249,7 @@ class CodeTypesetting:
             left = x + self.width_of(text=line.text[: span.first])
             right = x + self.width_of(text=line.text[: span.after_last])
             frame = frame.filled(
-                around=Frame.box(
+                around=ImageBox.from_corner_and_size(
                     left=left - 3,
                     top=y - self.size * 0.62,
                     width=right - left + 6,
@@ -266,7 +268,7 @@ class CodeTypesetting:
                 frame = coloured.written(
                     frame=frame,
                     text=piece.text,
-                    at=Point2(x, y),
+                    at=ImagePoint(x=x, y=y),
                     anchor=Anchor.LEFT_MIDDLE,
                 )
             x += self.face.width_of(text=piece.text)

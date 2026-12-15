@@ -11,10 +11,11 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageDraw
-from semantic_digital_twin.world_description.geometry import PlanarBoundingBox
 
+from krrood_image.coordinates import ImageBox, PixelBox
+from krrood_image.image import ColorImage
 from krrollywood.exceptions import DarknessOutOfRange
-from krrollywood.frame import Frame, PixelBox
+
 
 # %% a shade
 
@@ -39,7 +40,7 @@ class Shade(ABC):
             raise DarknessOutOfRange(darkness=self.darkness)
 
     @abstractmethod
-    def over(self, *, frame: Frame, area: PlanarBoundingBox) -> Frame:
+    def over(self, *, frame: ColorImage, area: ImageBox[float]) -> ColorImage:
         """
         :param frame: The frame.
         :param area: The area of the frame shaded.
@@ -47,14 +48,16 @@ class Shade(ABC):
         """
 
     @staticmethod
-    def _darkened(*, pixels: NDArray[np.uint8], weight: NDArray[np.float32]) -> Frame:
+    def _darkened(
+        *, pixels: NDArray[np.uint8], weight: NDArray[np.float32]
+    ) -> ColorImage:
         """
         :param pixels: The pixels.
         :param weight: How far each pixel moves towards black, from zero to one.
         :return: The pixels moved that far towards black.
         """
         darkened = pixels.astype(np.float32) * (1.0 - weight)
-        return Frame(pixels=np.clip(darkened + 0.5, 0, 255).astype(np.uint8))
+        return ColorImage(pixels=np.clip(darkened + 0.5, 0, 255).astype(np.uint8))
 
 
 # %% the kinds of shade
@@ -71,7 +74,7 @@ class EvenShade(Shade):
     Pixels the corners of the area are rounded by.
     """
 
-    def over(self, *, frame: Frame, area: PlanarBoundingBox) -> Frame:
+    def over(self, *, frame: ColorImage, area: ImageBox[float]) -> ColorImage:
         """
         :param frame: The frame.
         :param area: The area of the frame shaded.
@@ -101,15 +104,15 @@ class GradientShade(Shade):
     The share of the area's height, from its top edge, over which the shade deepens.
     """
 
-    def over(self, *, frame: Frame, area: PlanarBoundingBox) -> Frame:
+    def over(self, *, frame: ColorImage, area: ImageBox[float]) -> ColorImage:
         """
         :param frame: The frame.
         :param area: The area of the frame shaded.
         :return: A copy of the frame with the area shaded, deeper towards its bottom.
         """
-        band = PixelBox.nearest(box=area).inside(resolution=frame.resolution)
+        band = PixelBox.nearest(box=area).visible_part(resolution=frame.resolution)
         if band.is_empty:
-            return Frame(pixels=frame.pixels.copy())
+            return ColorImage(pixels=frame.pixels.copy())
         rows = np.arange(band.height, dtype=np.float32)
         deepening_rows = max(band.height * self.deepening_share, 1.0)
         weight = np.clip(rows / deepening_rows, 0.0, 1.0) * self.darkness
@@ -118,4 +121,4 @@ class GradientShade(Shade):
         result[inside] = self._darkened(
             pixels=result[inside], weight=weight[:, None, None]
         ).pixels
-        return Frame(pixels=result)
+        return ColorImage(pixels=result)

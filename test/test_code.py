@@ -6,10 +6,11 @@ earlier line, and written in colour.
 from __future__ import annotations
 
 
-from krrood_spatial_math.spatial_types import Point2
+from krrood_image.coordinates import ImagePoint
 
+from krrood_image.image import ColorImage
 from krrollywood.code import CodeLine, CodeTypesetting, LineSpan, Token
-from krrollywood.frame import Frame, Resolution, red_green_blue_bytes
+from krrollywood.frame import Resolution
 from krrollywood.lettering import FontFace
 from krrollywood.theme import VideoTheme
 from krrollywood.typesetting import Typesetting
@@ -19,7 +20,7 @@ CODE_SIZE = 24
 QUERY = 'an(entity(trial.episode).where(contains(name, "cube"), 3))'
 
 
-def inks_of(frame: Frame) -> set:
+def inks_of(frame: ColorImage) -> set:
     """
     :return: The colours a frame holds, as bytes.
     """
@@ -79,10 +80,10 @@ def test_coloured_code_is_as_wide_as_the_same_line_in_one_colour_and_carries_its
     assert code.width_of(text=line.text) == Typesetting(
         size=CODE_SIZE, face=FontFace.MONO
     ).width_of(text=line.text)
-    blank = Frame.of_color(resolution=FRAME_SIZE, color=VideoTheme.neutral().page)
-    inks = inks_of(code.written(frame=blank, line=line, at=Point2(10, 30)))
+    blank = ColorImage.uniform(resolution=FRAME_SIZE, color=VideoTheme.neutral().page)
+    inks = inks_of(code.written(frame=blank, line=line, at=ImagePoint(x=10, y=30)))
     for token in (Token.CLASS, Token.STRING, Token.CALL):
-        assert red_green_blue_bytes(code.color_of(token=token)) in inks
+        assert tuple(code.color_of(token=token).to_red_green_blue_bytes()) in inks
 
 
 def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_else_is() -> (
@@ -90,9 +91,9 @@ def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_els
 ):
     line = CodeLine(text="pickup := a(PickUpEvent)()")
     code = CodeTypesetting(size=CODE_SIZE)
-    marker = red_green_blue_bytes(code.theme.marker)
-    blank = Frame.of_color(resolution=FRAME_SIZE, color=code.theme.page)
-    start = Point2(10, 30)
+    marker = tuple(code.theme.marker.to_red_green_blue_bytes())
+    blank = ColorImage.uniform(resolution=FRAME_SIZE, color=code.theme.page)
+    start = ImagePoint(x=10, y=30)
     marked = code.written(
         frame=blank, line=line, at=start, marked=[LineSpan(first=10, after_last=24)]
     )
@@ -108,9 +109,13 @@ def test_code_is_coloured_in_the_colours_of_its_theme() -> None:
     neutral = CodeTypesetting(size=CODE_SIZE)
     line = CodeLine(text='Tick(name="pick")')
     written = dark.written(
-        frame=dark.theme.page_of(resolution=FRAME_SIZE), line=line, at=Point2(10, 30)
+        frame=dark.theme.page_of(resolution=FRAME_SIZE),
+        line=line,
+        at=ImagePoint(x=10, y=30),
     )
     inks = inks_of(written)
-    assert red_green_blue_bytes(dark.color_of(token=Token.CLASS)) in inks
-    assert red_green_blue_bytes(dark.color_of(token=Token.STRING)) in inks
-    assert red_green_blue_bytes(neutral.color_of(token=Token.CLASS)) not in inks
+    assert tuple(dark.color_of(token=Token.CLASS).to_red_green_blue_bytes()) in inks
+    assert tuple(dark.color_of(token=Token.STRING).to_red_green_blue_bytes()) in inks
+    assert (
+        tuple(neutral.color_of(token=Token.CLASS).to_red_green_blue_bytes()) not in inks
+    )

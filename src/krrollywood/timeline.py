@@ -19,8 +19,9 @@ from enum import Enum, auto
 from krrood.patterns.role import Role
 from typing_extensions import Iterator
 
+from krrood_image.image import ColorImage
 from krrollywood.exceptions import FramesOfDifferentSizes, MomentOutsideScene
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.video import Video
 
 # %% fading
@@ -79,7 +80,7 @@ class TimelineScene(Role[Video]):
     How the scene before passes into this one.
     """
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment of the scene's own time, from its start.
         :return: What the scene shows then.
@@ -110,8 +111,8 @@ class Overlay(ABC):
 
     @abstractmethod
     def drawn_over(
-        self, *, frame: Frame, moment: timedelta, runs_for: timedelta
-    ) -> Frame:
+        self, *, frame: ColorImage, moment: timedelta, runs_for: timedelta
+    ) -> ColorImage:
         """
         :param frame: The frame of the scenes at that moment.
         :param moment: The moment, from the video's start.
@@ -205,7 +206,7 @@ class VideoTimeline(Video):
             )
         return starts
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: The moment, from the video's start.
         :return: What the video shows then: its scenes, with every overlay drawn over
@@ -217,7 +218,7 @@ class VideoTimeline(Video):
             frame = overlay.drawn_over(frame=frame, moment=moment, runs_for=runs_for)
         return frame
 
-    def scenes_at(self, *, moment: timedelta) -> Frame:
+    def scenes_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: The moment, from the video's start.
         :return: What the scenes show then: the scene playing blended with the one
@@ -246,7 +247,7 @@ class VideoTimeline(Video):
             other=frame, weight=FrameFade(duration=dissolve).weight_at(elapsed=local)
         )
 
-    def frames(self) -> Iterator[Frame]:
+    def frames(self) -> Iterator[ColorImage]:
         """
         Every frame of the video, in order.
 
@@ -259,12 +260,12 @@ class VideoTimeline(Video):
                 moment=timedelta(seconds=index / self.style.frames_per_second)
             )
             if size is None:
-                size = frame.resolution
+                size = Resolution.from_image(image=frame)
             self._same_size(first=size.blank(), second=frame)
             yield frame
 
     @staticmethod
-    def _same_size(*, first: Frame, second: Frame) -> None:
+    def _same_size(*, first: ColorImage, second: ColorImage) -> None:
         """
         :param first: A frame.
         :param second: Another.

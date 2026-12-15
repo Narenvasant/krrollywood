@@ -16,9 +16,10 @@ import imageio_ffmpeg
 import numpy as np
 import pytest
 
+from krrood_image.image import ColorImage
 from krrollywood.captions import BoxedCaption, Subtitled
 from krrollywood.encoding import EncoderPreset, H264Encoder, VideoFile
-from krrollywood.frame import Frame, Resolution, red_green_blue_bytes
+from krrollywood.frame import Resolution
 from krrollywood.narration import NarratedLine, NarratedScene, Storyboard
 from krrollywood.overlays import ProgressBar
 from krrollywood.production import Subtitling, VideoProduction
@@ -50,13 +51,13 @@ A voice at a rate an audio encoder takes, quiet enough not to clip.
 """
 
 
-def gradient() -> Frame:
+def gradient() -> ColorImage:
     """
     :return: A picture that changes across the frame, so there is something to encode.
     """
     pixels = RESOLUTION.blank(grey=0).pixels.copy()
     pixels[..., 0] = np.linspace(0, 255, RESOLUTION.width, dtype=np.uint8)
-    return Frame(pixels=pixels)
+    return ColorImage(pixels=pixels)
 
 
 def minimal_storyboard() -> Storyboard:
@@ -268,7 +269,7 @@ def test_a_production_draws_its_overlays_and_its_captions_in_their_style() -> No
     assert isinstance(picture.captions, BoxedCaption)
     assert picture.style.overlays == [bar]
     top = picture.frame_at(moment=timedelta(0)).pixels[: bar.thickness]
-    assert (top == red_green_blue_bytes(VideoTheme.neutral().panel)).all()
+    assert (top == tuple(VideoTheme.neutral().panel.to_red_green_blue_bytes())).all()
 
 
 def test_soft_subtitles_leave_the_picture_its_overlays_and_no_captions() -> None:

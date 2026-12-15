@@ -13,8 +13,8 @@ from pathlib import Path
 
 import cv2
 from typing_extensions import Any
+from krrood_image.image import ColorImage
 
-from krrollywood.frame import Frame
 
 # %% where the cache lies
 
@@ -71,7 +71,7 @@ class SceneCache:
         directory.mkdir(parents=True, exist_ok=True)
         return directory
 
-    def picture(self, *, key: str) -> Frame | None:
+    def picture(self, *, key: str) -> ColorImage | None:
         """
         :param key: What the picture was kept as.
         :return: The picture as red, green and blue, or None if none was kept.
@@ -79,9 +79,9 @@ class SceneCache:
         path = self.directory / f"{key}.png"
         if not path.is_file():
             return None
-        return Frame(pixels=cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB))
+        return ColorImage(pixels=cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB))
 
-    def keep_picture(self, *, key: str, picture: Frame) -> None:
+    def keep_picture(self, *, key: str, picture: ColorImage) -> None:
         """
         :param key: What to keep the picture as.
         :param picture: The picture, as red, green and blue.

@@ -9,8 +9,9 @@ from datetime import timedelta
 
 import pytest
 
+from krrood_image.image import ColorImage
 from krrollywood.exceptions import FramesOfDifferentSizes, MomentOutsideScene
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.slides import SingleFrameSlide
 from krrollywood.timeline import (
     FrameFade,
@@ -33,14 +34,14 @@ def seconds(amount: float) -> timedelta:
     return timedelta(seconds=amount)
 
 
-def flat(grey: int) -> Frame:
+def flat(grey: int) -> ColorImage:
     """
     :return: A frame of one grey value.
     """
     return FRAME_SIZE.blank(grey=grey)
 
 
-def first_grey(frame: Frame) -> int:
+def first_grey(frame: ColorImage) -> int:
     """
     :return: The grey of a frame's first pixel.
     """

@@ -20,16 +20,14 @@ license = "LGPL-3.0-only"
 dynamic = ["version"]
 dependencies = [
     "imageio-ffmpeg",  # encodes with the ffmpeg binary it ships
-    "krrood",
-    "krrood_spatial_math",
+    "krrood-core",
+    "krrood_image",
+    "krrood_spatial_math",  # only to pin its source below, which krrood_image needs
     "matplotlib",
     "numpy",
     "opencv-python",
     "pillow",
     "pygments",  # cuts code into the tokens it is coloured by
-    "semantic_digital_twin>=26.11.0",
-    "krrood_synchronization",  # only to pin its source below
-    "physics_simulators",  # only to pin its source below
     "typing_extensions",
 ]
 
@@ -52,10 +50,10 @@ include = ["krrollywood*"]
 version = { attr = "krrollywood._version.__version__" }
 
 [tool.uv.sources]
-# Released with semantic_digital_twin 26.11.0 but never published to PyPI: taken from the
-# commit of the monorepo that versions them 26.11.0.
-krrood_synchronization = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "896524d51291d4386c2b14b0e771c3b5cc940516", subdirectory = "domain_models/krrood_synchronization" }
-physics_simulators = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "896524d51291d4386c2b14b0e771c3b5cc940516", subdirectory = "physics_simulators" }
+# Not yet released: taken from the monorepo commit whose krrood_image krrollywood is
+# written against.
+krrood_image = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "e0e98e011f286f2c46e564c9abc005c9dd938b4c", subdirectory = "domain_models/krrood_image" }
+krrood_spatial_math = { git = "https://github.com/cram2/cognitive_robot_abstract_machine", rev = "e0e98e011f286f2c46e564c9abc005c9dd938b4c", subdirectory = "domain_models/krrood_spatial_math" }
 
 [tool.pytest.ini_options]
 testpaths = ["test"]

@@ -10,8 +10,9 @@ from datetime import timedelta
 
 import numpy as np
 
+from krrood_image.image import ColorImage
 from krrollywood.captions import BandCaption, BoxedCaption, Subtitled
-from krrollywood.frame import Frame, Resolution, red_green_blue_bytes
+from krrollywood.frame import Resolution
 from krrollywood.narration import NarratedLine, NarratedTimeline, Narration, SpokenLine
 from krrollywood.speech import SoundChannel
 from krrollywood.subtitles import SubtitleCue, SubtitleRoom
@@ -71,25 +72,27 @@ def narrated_saying(
     )
 
 
-def inks_of(frame: Frame) -> set:
+def inks_of(frame: ColorImage) -> set:
     """
     :return: The colours a frame holds, as bytes.
     """
     return {tuple(pixel) for pixel in frame.pixels.reshape(-1, 3)}
 
 
-def stage_rows(frame: Frame) -> slice:
+def stage_rows(frame: ColorImage) -> slice:
     """
     :return: The rows above the band the captions are read on.
     """
-    return slice(0, int(frame.resolution.stage_height))
+    return slice(0, int(Resolution.from_image(image=frame).stage_height))
 
 
-def band_rows(frame: Frame) -> slice:
+def band_rows(frame: ColorImage) -> slice:
     """
     :return: The rows of the band the captions are read on.
     """
-    return slice(int(frame.resolution.stage_height), frame.resolution.height)
+    return slice(
+        int(Resolution.from_image(image=frame).stage_height), frame.resolution.height
+    )
 
 
 # %% a timeline with its captions
@@ -189,7 +192,9 @@ def test_a_boxed_caption_is_written_light_on_a_shaded_box_over_the_bottom_of_the
     ]
     assert box_rows.min() > resolution.height / 2
     assert 0 < box_columns.min() and box_columns.max() < resolution.width - 1
-    assert red_green_blue_bytes(style.theme.footage_text) in inks_of(Frame(pixels=box))
+    assert tuple(style.theme.footage_text.to_red_green_blue_bytes()) in inks_of(
+        ColorImage(pixels=box)
+    )
     assert (written.pixels[: box_rows.min()] == WHITE).all()
     assert (written.pixels[box_rows.max() + 1 :] == WHITE).all()
 
@@ -213,5 +218,9 @@ def test_a_band_caption_on_the_page_of_its_theme_is_written_in_its_text_colour()
     written = subtitled.frame_at(moment=WHILE_CAPTIONED)
     band = written.pixels[band_rows(written)]
     edge = 10
-    assert red_green_blue_bytes(theme.text) in inks_of(Frame(pixels=band))
-    assert (band[:, :edge] == red_green_blue_bytes(theme.page)).all()  # not shaded
+    assert tuple(theme.text.to_red_green_blue_bytes()) in inks_of(
+        ColorImage(pixels=band)
+    )
+    assert (
+        band[:, :edge] == tuple(theme.page.to_red_green_blue_bytes())
+    ).all()  # not shaded

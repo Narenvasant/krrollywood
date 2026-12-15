@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from semantic_digital_twin.world_description.geometry import Color
+from krrood_image.color import Color
 
-from krrollywood.frame import Frame, Resolution
+from krrood_image.image import ColorImage
+from krrollywood.frame import Resolution
 from krrollywood.lettering import FontFace, Typeface
 from krrollywood.typesetting import Typesetting
 
@@ -105,19 +106,19 @@ class VideoTheme:
         :return: Dark text on a white page, in greys, with an orange accent: the default.
         """
         return cls(
-            page=Color.from_hex("#FFFFFF"),
-            text=Color.from_hex("#1F2328"),
-            muted=Color.from_hex("#6B7280"),
-            hairline=Color.from_hex("#CFD4DC"),
-            panel=Color.from_hex("#F6F7F9"),
-            marker=Color.from_hex("#FFEE8C"),
-            accent=Color.from_hex("#C85A19"),
+            page=Color.from_hexadecimal(hexadecimal_color="#FFFFFF"),
+            text=Color.from_hexadecimal(hexadecimal_color="#1F2328"),
+            muted=Color.from_hexadecimal(hexadecimal_color="#6B7280"),
+            hairline=Color.from_hexadecimal(hexadecimal_color="#CFD4DC"),
+            panel=Color.from_hexadecimal(hexadecimal_color="#F6F7F9"),
+            marker=Color.from_hexadecimal(hexadecimal_color="#FFEE8C"),
+            accent=Color.from_hexadecimal(hexadecimal_color="#C85A19"),
             syntax=SyntaxColors(
-                call=Color.from_hex("#1D4ED8"),
-                class_name=Color.from_hex("#6D28D9"),
-                string=Color.from_hex("#15803D"),
-                number=Color.from_hex("#B45309"),
-                keyword=Color.from_hex("#BE123C"),
+                call=Color.from_hexadecimal(hexadecimal_color="#1D4ED8"),
+                class_name=Color.from_hexadecimal(hexadecimal_color="#6D28D9"),
+                string=Color.from_hexadecimal(hexadecimal_color="#15803D"),
+                number=Color.from_hexadecimal(hexadecimal_color="#B45309"),
+                keyword=Color.from_hexadecimal(hexadecimal_color="#BE123C"),
             ),
         )
 
@@ -128,19 +129,19 @@ class VideoTheme:
             explainer video.
         """
         return cls(
-            page=Color.from_hex("#0D1117"),
-            text=Color.from_hex("#E6EDF3"),
-            muted=Color.from_hex("#8B949E"),
-            hairline=Color.from_hex("#6E7681"),
-            panel=Color.from_hex("#161B22"),
-            marker=Color.from_hex("#4D3F12"),
-            accent=Color.from_hex("#F0883E"),
+            page=Color.from_hexadecimal(hexadecimal_color="#0D1117"),
+            text=Color.from_hexadecimal(hexadecimal_color="#E6EDF3"),
+            muted=Color.from_hexadecimal(hexadecimal_color="#8B949E"),
+            hairline=Color.from_hexadecimal(hexadecimal_color="#6E7681"),
+            panel=Color.from_hexadecimal(hexadecimal_color="#161B22"),
+            marker=Color.from_hexadecimal(hexadecimal_color="#4D3F12"),
+            accent=Color.from_hexadecimal(hexadecimal_color="#F0883E"),
             syntax=SyntaxColors(
-                call=Color.from_hex("#5B8DEF"),
-                class_name=Color.from_hex("#BC8CFF"),
-                string=Color.from_hex("#3FB97A"),
-                number=Color.from_hex("#E3B341"),
-                keyword=Color.from_hex("#FF7B72"),
+                call=Color.from_hexadecimal(hexadecimal_color="#5B8DEF"),
+                class_name=Color.from_hexadecimal(hexadecimal_color="#BC8CFF"),
+                string=Color.from_hexadecimal(hexadecimal_color="#3FB97A"),
+                number=Color.from_hexadecimal(hexadecimal_color="#E3B341"),
+                keyword=Color.from_hexadecimal(hexadecimal_color="#FF7B72"),
             ),
         )
 
@@ -150,21 +151,21 @@ class VideoTheme:
         What text is written in over footage, whatever the theme: white, on footage
         darkened under it.
         """
-        return Color.from_hex("#FFFFFF")
+        return Color.from_hexadecimal(hexadecimal_color="#FFFFFF")
 
     @property
     def footage_badge(self) -> Color:
         """
         What a badge over footage is filled with, whatever the theme.
         """
-        return Color.from_hex("#1F2328")
+        return Color.from_hexadecimal(hexadecimal_color="#1F2328")
 
-    def page_of(self, *, resolution: Resolution) -> Frame:
+    def page_of(self, *, resolution: Resolution) -> ColorImage:
         """
         :param resolution: The size of the frame.
         :return: An empty page of that size.
         """
-        return Frame.of_color(resolution=resolution, color=self.page)
+        return ColorImage.uniform(resolution=resolution, color=self.page)
 
     def typesetting(
         self, *, size: int, face: FontFace = FontFace.REGULAR

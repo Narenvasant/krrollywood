@@ -10,9 +10,12 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from krrood.patterns.role import Role
-from krrood_spatial_math.spatial_types import Point2
+from krrood_image.coordinates import ImagePoint
 
-from krrollywood.frame import Frame
+
+from krrood_image.coordinates import ImageBox
+from krrood_image.image import ColorImage
+from krrollywood.frame import Resolution
 from krrollywood.lettering import FontFace
 from krrollywood.theme import VideoTheme
 from krrollywood.typesetting import Anchor, TextSize, Typesetting
@@ -50,13 +53,13 @@ class Framing:
     Rows cut off the bottom.
     """
 
-    def of(self, *, picture: Frame) -> Frame:
+    def of(self, *, picture: ColorImage) -> ColorImage:
         """
         :param picture: A picture.
         :return: What is left of it inside the margins.
         """
         height, width = picture.pixels.shape[:2]
-        return Frame(
+        return ColorImage(
             pixels=picture.pixels[
                 self.top : height - self.bottom, self.left : width - self.right
             ]
@@ -88,7 +91,7 @@ class ViewOfTheRun:
     What of each picture is shown.
     """
 
-    def frame_at(self, *, into: timedelta) -> Frame:
+    def frame_at(self, *, into: timedelta) -> ColorImage:
         """
         :param into: How far into the stretch.
         :return: What the camera saw then, framed.
@@ -102,7 +105,7 @@ class ViewOfTheRun:
 
 
 @dataclass(eq=False, kw_only=True)
-class FootageFrame(Role[Frame]):
+class FootageFrame(Role[ColorImage]):
     """
     A frame of footage, which carries badges: short labels on dark boxes, in white
     letters whatever the theme.
@@ -124,8 +127,8 @@ class FootageFrame(Role[Frame]):
     """
 
     def badged(
-        self, *, text: str, at: Point2, anchor: Anchor = Anchor.LEFT_TOP
-    ) -> Frame:
+        self, *, text: str, at: ImagePoint, anchor: Anchor = Anchor.LEFT_TOP
+    ) -> ColorImage:
         """
         :param text: What the badge says.
         :param at: Where its corner goes.
@@ -139,34 +142,36 @@ class FootageFrame(Role[Frame]):
         width = lettering.width_of(text=text) + 2 * self.badge_padding
         x, y = float(at.x), float(at.y)
         if anchor is Anchor.LEFT_TOP:
-            badge = Frame.box(left=x, top=y, width=width, height=self.badge_height)
+            badge = ImageBox.from_corner_and_size(
+                left=x, top=y, width=width, height=self.badge_height
+            )
         elif anchor is Anchor.RIGHT_TOP:
-            badge = Frame.box(
+            badge = ImageBox.from_corner_and_size(
                 left=x - width, top=y, width=width, height=self.badge_height
             )
         else:
-            badge = Frame.box(
+            badge = ImageBox.from_corner_and_size(
                 left=x - width,
                 top=y - self.badge_height,
                 width=width,
                 height=self.badge_height,
             )
         frame = self.role_taker.filled(around=badge, color=self.theme.footage_badge)
-        centre = Point2(
-            (badge.min_x + badge.max_x) / 2, (badge.min_y + badge.max_y) / 2
+        centre = ImagePoint(
+            x=(badge.left + badge.right) / 2, y=(badge.top + badge.bottom) / 2
         )
         return lettering.written(
             frame=frame, text=text, at=centre, anchor=Anchor.CENTRE_MIDDLE
         )
 
-    def speed_badged(self, *, speed: float) -> Frame:
+    def speed_badged(self, *, speed: float) -> ColorImage:
         """
         :param speed: How many recorded seconds pass per second played.
         :return: A copy of the frame with the speed-up in its top right corner.
         """
-        resolution = self.role_taker.resolution
+        resolution = Resolution.from_image(image=self.role_taker)
         return self.badged(
             text=f"×{speed:g}",
-            at=Point2(resolution.width - resolution.margin, resolution.margin),
+            at=ImagePoint(x=resolution.width - resolution.margin, y=resolution.margin),
             anchor=Anchor.RIGHT_TOP,
         )

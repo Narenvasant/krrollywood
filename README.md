@@ -80,10 +80,10 @@ Videos that come with the package:
 what `semantic_digital_twin.adapters.mujoco_video_recording` records of a simulated run.
 `footage.Framing` cuts margins off its pictures.
 
-Drawing is on `frame.Frame`, the pixels of one picture: pasting and fitting pictures,
-shading, outlines, lines and arrows. Colours are `Color`, positions `Point2` and
-rectangles `PlanarBoundingBox` of `semantic_digital_twin`, in pixels from the top left
-corner (`Frame.box` makes a box from its left, top, width and height).
+A frame is a `ColorImage` of `krrood_image`, the pixels of one picture, which pastes and
+fits pictures and draws outlines, lines and arrows. Colours are its `Color`, positions
+`ImagePoint` and rectangles `ImageBox`, in pixels from the top left corner
+(`ImageBox.from_corner_and_size` makes a box from its left, top, width and height).
 `typesetting.Typesetting` writes text, with the three letter sizes in
 `typesetting.TextSize`, and `code.CodeTypesetting` writes a line of Python coloured as
 an editor would. `Resolution.standard()` is 1280 × 720. Every scene leaves the bottom

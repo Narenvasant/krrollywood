@@ -19,8 +19,9 @@ import imageio_ffmpeg
 import numpy as np
 from typing_extensions import Sequence
 
+from krrood_image.image import ColorImage
 from krrollywood.exceptions import EncodingFailed, NothingToRead
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.timeline import VideoTimeline
 from krrood.units import BitRate, DataSize
 from krrollywood.video import Video
@@ -35,8 +36,8 @@ class PixelFormat(StrEnum):
 
     RGB24 = "rgb24"
     """
-    A byte each of red, green and blue per pixel: what a :class:`~krrollywood.frame.Frame`
-    holds.
+    A byte each of red, green and blue per pixel: what a
+    :class:`~krrood_image.image.ColorImage` holds.
     """
 
     YUV420P = "yuv420p"
@@ -127,7 +128,7 @@ class VideoFile(Video):
         """
         return timedelta(seconds=self.frame_count / self.frames_per_second)
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: The moment, from the video's start; past its end counts as its
             last frame.
@@ -140,7 +141,7 @@ class VideoFile(Video):
         read, frame = opened.read()
         if not read:
             raise NothingToRead(path=self.path, moment=moment)
-        return Frame(pixels=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        return ColorImage(pixels=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 
 
 # %% the encoder program

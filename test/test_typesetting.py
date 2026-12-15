@@ -6,7 +6,7 @@ width.
 from __future__ import annotations
 
 import numpy as np
-from krrood_spatial_math.spatial_types import Point2
+from krrood_image.coordinates import ImagePoint
 
 from krrollywood.frame import Resolution
 from krrollywood.typesetting import Anchor, TextSize, Typesetting
@@ -20,7 +20,7 @@ def test_text_is_written_where_asked() -> None:
     written = Typesetting(size=TEXT_SIZE).written(
         frame=FRAME_SIZE.blank(grey=255),
         text="ab",
-        at=Point2(left, middle),
+        at=ImagePoint(x=left, y=middle),
         anchor=Anchor.LEFT_MIDDLE,
     )
     rows, columns = np.nonzero(written.pixels[:, :, 0] < 128)
@@ -29,7 +29,7 @@ def test_text_is_written_where_asked() -> None:
 
 
 def test_several_rows_centred_on_a_point_hang_half_their_height_each_side() -> None:
-    centre = Point2(100, 50)
+    centre = ImagePoint(x=100, y=50)
     written = Typesetting(size=TEXT_SIZE).written(
         frame=FRAME_SIZE.blank(grey=255),
         text="a\nb",

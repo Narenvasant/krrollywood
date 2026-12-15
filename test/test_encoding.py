@@ -10,9 +10,10 @@ from pathlib import Path
 
 import pytest
 
+from krrood_image.image import ColorImage
 from krrollywood.encoding import FfmpegEncoderProgram, H264Encoder, VideoFile
 from krrollywood.exceptions import NothingToRead
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.slides import SingleFrameSlide
 from krrollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
 from krrood.units import DataSize
@@ -29,7 +30,7 @@ SQUARE_SPEED = 4
 COLOUR_TOLERANCE = 40
 
 
-def moving_frames(count: int) -> list[Frame]:
+def moving_frames(count: int) -> list[ColorImage]:
     """
     :return: Frames a moving square crosses, so there is something to encode.
     """
@@ -38,7 +39,7 @@ def moving_frames(count: int) -> list[Frame]:
         pixels = FRAME_SIZE.blank(grey=BACKGROUND_GREY).pixels.copy()
         left = index * SQUARE_SPEED % FRAME_SIZE.width
         pixels[SQUARE_ROWS, left : left + SQUARE_WIDTH] = SQUARE_COLOUR
-        frames.append(Frame(pixels=pixels))
+        frames.append(ColorImage(pixels=pixels))
     return frames
 
 

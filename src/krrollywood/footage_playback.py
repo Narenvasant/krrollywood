@@ -7,11 +7,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from krrood_spatial_math.spatial_types import Point2
-from semantic_digital_twin.world_description.geometry import PlanarBoundingBox
+from krrood_image.coordinates import ImagePoint
 
+from krrood_image.coordinates import ImageBox
+from krrood_image.image import ColorImage
 from krrollywood.footage import FootageFrame, ViewOfTheRun
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.lettering import FontFace
 from krrollywood.shading import EvenShade, Shade
 from krrollywood.theme import VideoTheme
@@ -29,7 +30,7 @@ class InsetStill:
     with what was found on it drawn, and for how long it is shown.
     """
 
-    picture: Frame
+    picture: ColorImage
     """
     The picture.
     """
@@ -96,7 +97,7 @@ class FootagePlayback(Video):
         return self.length / self.speed
 
     @property
-    def inset_panel(self) -> PlanarBoundingBox:
+    def inset_panel(self) -> ImageBox[float]:
         """
         Where the inset lies: the bottom right corner of the footage, above the band the
         captions are read on.
@@ -104,14 +105,14 @@ class FootagePlayback(Video):
         sample = self.inset.frame_at(into=timedelta(0))
         sample_height, sample_width = sample.pixels.shape[:2]
         height = self.inset_width * sample_height / sample_width
-        return Frame.box(
+        return ImageBox.from_corner_and_size(
             left=self.resolution.width - self.resolution.margin - self.inset_width,
             top=self.resolution.stage_height - self.resolution.margin / 2 - height,
             width=self.inset_width,
             height=height,
         )
 
-    def inset_picture_at(self, *, moment: timedelta) -> Frame:
+    def inset_picture_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment of the footage played back.
         :return: What the inset shows then: what it holds first, else the second view.
@@ -120,19 +121,25 @@ class FootagePlayback(Video):
             return self.inset_still.picture
         return self.inset.frame_at(into=moment * self.speed)
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment of the footage played back, from its start.
         :return: The footage then, with the inset in its corner and the speed badged.
         """
         frame = self.resolution.blank(grey=0).pasted(
             picture=self.full_view.frame_at(into=moment * self.speed),
-            into=self.resolution.whole,
+            into=ImageBox.covering(resolution=self.resolution),
         )
         if self.inset is not None:
             panel = self.inset_panel
             frame = frame.filled(
-                around=panel.bloat(3, 3), color=self.theme.footage_text
+                around=ImageBox.from_corner_and_size(
+                    left=panel.left - 3,
+                    top=panel.top - 3,
+                    width=panel.width + 6,
+                    height=panel.height + 6,
+                ),
+                color=self.theme.footage_text,
             )
             frame = frame.pasted(
                 picture=self.inset_picture_at(moment=moment), into=panel
@@ -224,7 +231,7 @@ class TitleOverFootage(Video):
             elapsed=moment - self.title_for
         )
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment from the start.
         :return: The footage then, with the title over it while it stands.
@@ -233,8 +240,10 @@ class TitleOverFootage(Video):
         weight = self.title_at(moment=moment)
         if weight <= 0.0:
             return frame
-        resolution = frame.resolution
-        shaded = self.shade.over(frame=frame, area=resolution.whole)
+        resolution = Resolution.from_image(image=frame)
+        shaded = self.shade.over(
+            frame=frame, area=ImageBox.covering(resolution=resolution)
+        )
         heading = Typesetting(
             size=TextSize.CLAIM, face=FontFace.BOLD, color=self.theme.footage_text
         )
@@ -248,7 +257,7 @@ class TitleOverFootage(Video):
         written = heading.written(
             frame=shaded,
             text=text,
-            at=Point2(centre, middle),
+            at=ImagePoint(x=centre, y=middle),
             anchor=Anchor.CENTRE_MIDDLE,
         )
         written = Typesetting(
@@ -256,9 +265,11 @@ class TitleOverFootage(Video):
         ).written(
             frame=written,
             text=self.line,
-            at=Point2(
-                centre,
-                middle + rows * TextSize.CLAIM * self.row_height_share + self.line_drop,
+            at=ImagePoint(
+                x=centre,
+                y=middle
+                + rows * TextSize.CLAIM * self.row_height_share
+                + self.line_drop,
             ),
             anchor=Anchor.CENTRE_MIDDLE,
         )

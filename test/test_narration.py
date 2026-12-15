@@ -13,8 +13,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from krrood_image.image import ColorImage
 from krrollywood.exceptions import NarrationOverrun
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.narration import (
     NarratedLine,
     NarratedScene,
@@ -210,7 +211,7 @@ class Page(HeldSlide):
     A held slide that dissolves in, like most.
     """
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         return SLIDE_SIZE.blank(grey=255)
 
 
@@ -233,7 +234,7 @@ class CloseUp(Video):
     def duration(self) -> timedelta:
         return self.shown_for
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         return SLIDE_SIZE.blank(grey=255)
 
 

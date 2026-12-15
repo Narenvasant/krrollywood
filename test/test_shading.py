@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import pytest
 
+from krrood_image.coordinates import ImageBox
 from krrollywood.exceptions import DarknessOutOfRange
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.shading import EvenShade, GradientShade
 
 FRAME_SIZE = Resolution(width=200, height=100)
@@ -33,7 +34,7 @@ def test_an_even_shade_darkens_inside_its_box_and_leaves_the_rest() -> None:
     shade = EvenShade(darkness=0.5, corner_radius=5)
     result = shade.over(
         frame=FRAME_SIZE.blank(grey=GREY),
-        area=Frame.box(left=50, top=20, width=100, height=60),
+        area=ImageBox.from_corner_and_size(left=50, top=20, width=100, height=60),
     )
     assert result.pixels[50, 100, 0] == pytest.approx(
         GREY * (1 - shade.darkness), abs=1
@@ -42,7 +43,7 @@ def test_an_even_shade_darkens_inside_its_box_and_leaves_the_rest() -> None:
 
 
 def test_an_even_shade_rounds_its_corners_by_its_radius() -> None:
-    box = Frame.box(left=50, top=20, width=100, height=60)
+    box = ImageBox.from_corner_and_size(left=50, top=20, width=100, height=60)
     square = EvenShade(darkness=0.5).over(frame=FRAME_SIZE.blank(grey=GREY), area=box)
     rounded = EvenShade(darkness=0.5, corner_radius=10).over(
         frame=FRAME_SIZE.blank(grey=GREY), area=box
@@ -59,7 +60,7 @@ def test_a_gradient_shade_deepens_from_its_top_edge() -> None:
     shade = GradientShade(darkness=0.8)
     result = shade.over(
         frame=FRAME_SIZE.blank(grey=GREY),
-        area=Frame.box(left=0, top=50, width=200, height=50),
+        area=ImageBox.from_corner_and_size(left=0, top=50, width=200, height=50),
     )
     assert (result.pixels[:50] == GREY).all()
     assert result.pixels[50, 0, 0] == GREY
@@ -73,7 +74,7 @@ def test_a_gradient_shade_is_at_its_full_darkness_from_its_share_of_the_height_d
     top, height = 50, 50
     result = shade.over(
         frame=FRAME_SIZE.blank(grey=GREY),
-        area=Frame.box(left=0, top=top, width=200, height=height),
+        area=ImageBox.from_corner_and_size(left=0, top=top, width=200, height=height),
     )
     full_from = top + round(height * shade.deepening_share)
     assert result.pixels[full_from - 5, 0, 0] > result.pixels[full_from, 0, 0]

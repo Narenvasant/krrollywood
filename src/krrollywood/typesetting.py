@@ -9,10 +9,12 @@ from enum import IntEnum, StrEnum
 
 from PIL import Image, ImageDraw
 import numpy as np
-from krrood_spatial_math.spatial_types import Point2
-from semantic_digital_twin.world_description.geometry import Color
+from krrood_image.coordinates import ImagePoint
+from krrood_image.color import Color
 
-from krrollywood.frame import Frame, red_green_blue_bytes
+
+from krrood_image.color import NamedColor
+from krrood_image.image import ColorImage
 from krrollywood.lettering import FontFace, Typeface
 
 
@@ -111,7 +113,7 @@ class Typesetting:
     The face they are set in.
     """
 
-    color: Color = field(default_factory=Color.BLACK)
+    color: Color = field(default_factory=lambda: NamedColor.BLACK.color)
     """
     What they are written in.
     """
@@ -131,11 +133,11 @@ class Typesetting:
     def written(
         self,
         *,
-        frame: Frame,
+        frame: ColorImage,
         text: str,
-        at: Point2,
+        at: ImagePoint,
         anchor: Anchor = Anchor.LEFT_MIDDLE,
-    ) -> Frame:
+    ) -> ColorImage:
         """
         :param frame: The frame written on.
         :param text: What to write; new lines break it.
@@ -164,13 +166,13 @@ class Typesetting:
         drawing.multiline_text(
             position,
             text,
-            fill=red_green_blue_bytes(self.color),
+            fill=tuple(self.color.to_red_green_blue_bytes()),
             font=font,
             anchor=anchor_value,
             align="center" if anchor.is_horizontally_centred else "left",
             spacing=self.row_spacing,
         )
-        return Frame(pixels=np.array(picture))
+        return ColorImage(pixels=np.array(picture))
 
     def width_of(self, *, text: str) -> float:
         """

@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from datetime import timedelta
+from krrood_image.image import ColorImage
 
-from krrollywood.frame import Frame
 
 # %% a video
 
@@ -25,7 +25,7 @@ class Video(ABC):
         """
 
     @abstractmethod
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment from its start, within its duration.
         :return: The frame shown then.

@@ -12,15 +12,17 @@ from datetime import timedelta
 
 import numpy as np
 import pytest
-from krrood_spatial_math.spatial_types import Point2
+from krrood_image.coordinates import ImagePoint
 
+from krrood_image.coordinates import ImageBox
+from krrood_image.image import ColorImage
 from krrollywood.footage import FootageFrame, Framing, ViewOfTheRun
 from krrollywood.footage_playback import (
     FootagePlayback,
     InsetStill,
     TitleOverFootage,
 )
-from krrollywood.frame import Frame, Resolution
+from krrollywood.frame import Resolution
 from krrollywood.typesetting import Anchor
 from krrollywood.video import Video
 
@@ -43,7 +45,7 @@ def test_a_framing_cuts_the_margins_it_names_off_a_picture() -> None:
     rows, columns = 6, 8
     pixels = np.arange(rows * columns * 3, dtype=np.uint8).reshape(rows, columns, 3)
     framing = Framing(top=1, left=2, right=1, bottom=0)
-    framed = framing.of(picture=Frame(pixels=pixels)).pixels
+    framed = framing.of(picture=ColorImage(pixels=pixels)).pixels
     assert framed.shape == (
         rows - framing.top - framing.bottom,
         columns - framing.left - framing.right,
@@ -65,11 +67,11 @@ class CountingVideo(Video):
     duration: timedelta = seconds(100)
     asked: list = field(default_factory=list)
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         self.asked.append(moment)
         pixels = np.zeros(self.resolution.shape, dtype=np.uint8)
         pixels[..., 0] = int(moment.total_seconds())
-        return Frame(pixels=pixels)
+        return ColorImage(pixels=pixels)
 
 
 def test_a_view_reads_its_video_from_where_its_stretch_starts_through_its_framing() -> (
@@ -94,13 +96,13 @@ def test_the_footage_fills_the_frame_with_the_inset_in_the_corner_in_step() -> N
     scene = FootagePlayback(full_view=by_hand, length=length, speed=speed, inset=own)
     assert scene.duration == length / speed
     frame = scene.frame_at(moment=moment)
-    assert frame.resolution == scene.resolution
+    assert Resolution.from_image(image=frame) == scene.resolution
     assert own.video.asked[-1] == inset_start + moment * speed
     assert by_hand.video.asked[-1] == main_start + moment * speed
     inset = scene.inset_panel
-    assert inset.max_x - inset.min_x == scene.inset_width
-    assert inset.max_x == scene.resolution.width - scene.resolution.margin
-    assert inset.max_y <= scene.resolution.stage_height
+    assert inset.right - inset.left == scene.inset_width
+    assert inset.right == scene.resolution.width - scene.resolution.margin
+    assert inset.bottom <= scene.resolution.stage_height
     # the full view fills the frame: the footage's second is in every corner's red byte
     bottom_left = frame.pixels[scene.resolution.height - 1, 0]
     assert bottom_left[0] == int((main_start + moment * speed).total_seconds())
@@ -170,7 +172,7 @@ def test_footage_at_its_own_pace_carries_no_speed_badge() -> None:
     )
     full_view = scene.full_view.frame_at(into=NO_TIME)
     unbadged = scene.resolution.blank(grey=0).pasted(
-        picture=full_view, into=scene.resolution.whole
+        picture=full_view, into=ImageBox.covering(resolution=scene.resolution)
     )
     assert np.array_equal(scene.frame_at(moment=NO_TIME).pixels, unbadged.pixels)
 
@@ -181,7 +183,7 @@ def test_footage_at_its_own_pace_carries_no_speed_badge() -> None:
 def test_a_badge_stands_at_the_corner_it_is_anchored_to() -> None:
     resolution = Resolution(width=400, height=200)
     footage = FootageFrame(role_taker=resolution.blank(grey=0))
-    corner = Point2(300, 100)
+    corner = ImagePoint(x=300, y=100)
     text = "×2"
     for anchor in (Anchor.LEFT_TOP, Anchor.RIGHT_TOP, Anchor.RIGHT_MIDDLE):
         badged = footage.badged(text=text, at=corner, anchor=anchor).pixels

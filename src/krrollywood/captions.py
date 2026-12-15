@@ -9,10 +9,13 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 import numpy as np
-from krrood_spatial_math.spatial_types import Point2
+from krrood_image.coordinates import ImagePoint
 from typing_extensions import Sequence
 
-from krrollywood.frame import Frame, red_green_blue_bytes
+
+from krrood_image.coordinates import ImageBox
+from krrood_image.image import ColorImage
+from krrollywood.frame import Resolution
 from krrollywood.narration import NarratedTimeline
 from krrollywood.shading import EvenShade, GradientShade, Shade
 from krrollywood.subtitles import SubtitleCue, SubtitleRoom
@@ -45,7 +48,7 @@ class CaptionStyle(ABC):
     """
 
     @abstractmethod
-    def captioned(self, *, frame: Frame, rows: Sequence[str]) -> Frame:
+    def captioned(self, *, frame: ColorImage, rows: Sequence[str]) -> ColorImage:
         """
         :param frame: The frame.
         :param rows: The rows of the subtitle, at most two.
@@ -78,19 +81,19 @@ class BandCaption(CaptionStyle):
     be the page rather than footage.
     """
 
-    def captioned(self, *, frame: Frame, rows: Sequence[str]) -> Frame:
+    def captioned(self, *, frame: ColorImage, rows: Sequence[str]) -> ColorImage:
         """
         :param frame: The frame.
         :param rows: The rows of the subtitle, at most two.
         :return: A copy of the frame with the rows written in the band.
         """
-        resolution = frame.resolution
+        resolution = Resolution.from_image(image=frame)
         band_top = resolution.stage_height
-        on_page = self.is_page(band=Frame(pixels=frame.pixels[int(band_top) :]))
+        on_page = self.is_page(band=ColorImage(pixels=frame.pixels[int(band_top) :]))
         if not on_page:
             frame = self.shade.over(
                 frame=frame,
-                area=Frame.box(
+                area=ImageBox.from_corner_and_size(
                     left=0,
                     top=band_top - self.top * 2,
                     width=resolution.width,
@@ -106,20 +109,21 @@ class BandCaption(CaptionStyle):
             frame = lettering.written(
                 frame=frame,
                 text=row,
-                at=Point2(
-                    resolution.width / 2, band_top + self.top + number * self.row_pitch
+                at=ImagePoint(
+                    x=resolution.width / 2,
+                    y=band_top + self.top + number * self.row_pitch,
                 ),
                 anchor=Anchor.CENTRE_TOP,
             )
         return frame
 
-    def is_page(self, *, band: Frame) -> bool:
+    def is_page(self, *, band: ColorImage) -> bool:
         """
         :param band: The band of a frame.
         :return: Whether it is the theme's page rather than footage.
         """
         mean = band.pixels.reshape(-1, 3).mean(axis=0)
-        page = np.array(red_green_blue_bytes(self.theme.page))
+        page = np.array(tuple(self.theme.page.to_red_green_blue_bytes()))
         return bool(np.abs(mean - page).max() <= self.page_likeness)
 
 
@@ -150,7 +154,7 @@ class BoxedCaption(CaptionStyle):
     Pixels between the box and the bottom of the frame.
     """
 
-    def captioned(self, *, frame: Frame, rows: Sequence[str]) -> Frame:
+    def captioned(self, *, frame: ColorImage, rows: Sequence[str]) -> ColorImage:
         """
         :param frame: The frame.
         :param rows: The rows of the subtitle, at most two.
@@ -165,7 +169,7 @@ class BoxedCaption(CaptionStyle):
             + 2 * self.padding_above_and_below
         )
         top = resolution.height - self.margin - height
-        box = Frame.box(
+        box = ImageBox.from_corner_and_size(
             left=(resolution.width - width) / 2, top=top, width=width, height=height
         )
         frame = self.shade.over(frame=frame, area=box)
@@ -173,9 +177,9 @@ class BoxedCaption(CaptionStyle):
             frame = lettering.written(
                 frame=frame,
                 text=row,
-                at=Point2(
-                    resolution.width / 2,
-                    top + self.padding_above_and_below + number * self.row_pitch,
+                at=ImagePoint(
+                    x=resolution.width / 2,
+                    y=top + self.padding_above_and_below + number * self.row_pitch,
                 ),
                 anchor=Anchor.CENTRE_TOP,
             )
@@ -237,7 +241,7 @@ class Subtitled(VideoTimeline):
         """
         return next((cue for cue in self.cues if cue.start <= moment < cue.end), None)
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: The moment, from the video's start.
         :return: What the video shows then, with the subtitle of the moment drawn in.

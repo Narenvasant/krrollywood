@@ -11,7 +11,8 @@ from datetime import timedelta
 import numpy as np
 from numpy.typing import NDArray
 
-from krrollywood.frame import Frame, red_green_blue_bytes
+
+from krrood_image.image import ColorImage
 from krrollywood.slides import TabularDataRow, TabularDataSlide, HeldSlide, TextCard
 from krrollywood.theme import VideoTheme
 
@@ -30,7 +31,7 @@ WHITE = 255
 DARK = 128
 
 
-def coloured_pixels(frame: Frame) -> NDArray[np.uint8]:
+def coloured_pixels(frame: ColorImage) -> NDArray[np.uint8]:
     """
     :return: The pixels of a frame whose channels differ: any that are not grey.
     """
@@ -43,7 +44,7 @@ def test_the_table_is_drawn_centred_on_white_with_hairlines_only() -> None:
     assert isinstance(table, HeldSlide) and table.duration == TABLE_HOLD
     pixels = table.frame_at(moment=MOMENT).pixels
     assert pixels.shape == table.resolution.shape
-    assert coloured_pixels(Frame(pixels=pixels)).size == 0
+    assert coloured_pixels(ColorImage(pixels=pixels)).size == 0
     assert (pixels[:, :EDGE_WIDTH] == WHITE).all()
     assert (pixels[:, -EDGE_WIDTH:] == WHITE).all()
     assert pixels.min() < DARK
@@ -73,6 +74,8 @@ def test_slides_are_drawn_on_the_page_of_their_theme_in_its_text_colour() -> Non
         TabularDataSlide(title="On the real robot", rows=ROWS, theme=theme),
     ):
         pixels = slide.frame_at(moment=timedelta(0)).pixels
-        assert (pixels[:THEME_TOP_BLANK_ROWS] == red_green_blue_bytes(theme.page)).all()
+        assert (
+            pixels[:THEME_TOP_BLANK_ROWS] == tuple(theme.page.to_red_green_blue_bytes())
+        ).all()
         inks = {tuple(pixel) for pixel in pixels.reshape(-1, 3)}
-        assert red_green_blue_bytes(theme.text) in inks
+        assert tuple(theme.text.to_red_green_blue_bytes()) in inks

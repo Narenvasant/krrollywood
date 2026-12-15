@@ -9,9 +9,10 @@ from abc import ABC
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from krrood_spatial_math.spatial_types import Point2
+from krrood_image.coordinates import ImagePoint
 
-from krrollywood.frame import Frame, Resolution
+from krrood_image.image import ColorImage
+from krrollywood.frame import Resolution
 from krrollywood.lettering import FontFace
 from krrollywood.theme import VideoTheme
 from krrollywood.typesetting import Anchor, TextSize
@@ -46,12 +47,12 @@ class SingleFrameSlide(HeldSlide):
     One picture held for a while.
     """
 
-    picture: Frame
+    picture: ColorImage
     """
     The picture.
     """
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment of the slide, from its start.
         :return: The picture, the same at every moment.
@@ -131,7 +132,7 @@ class TabularDataSlide(HeldSlide):
     Pixels between a cell's text and the table's edge.
     """
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment of the slide, from its start.
         :return: The table, the same at every moment.
@@ -144,7 +145,7 @@ class TabularDataSlide(HeldSlide):
         frame = self.theme.typesetting(size=TextSize.BODY, face=FontFace.BOLD).written(
             frame=frame,
             text=self.title,
-            at=Point2(self.resolution.width / 2, top - self.title_above_table),
+            at=ImagePoint(x=self.resolution.width / 2, y=top - self.title_above_table),
             anchor=Anchor.CENTRE_MIDDLE,
         )
         row_name = self.theme.typesetting(size=TextSize.BODY)
@@ -152,8 +153,8 @@ class TabularDataSlide(HeldSlide):
         for number, row in enumerate(self.rows):
             y = top + number * self.row_pitch
             frame = frame.lined(
-                start=Point2(left, y),
-                end=Point2(right, y),
+                start=ImagePoint(x=left, y=y),
+                end=ImagePoint(x=right, y=y),
                 color=self.theme.hairline,
                 thickness=2,
             )
@@ -161,18 +162,18 @@ class TabularDataSlide(HeldSlide):
             frame = row_name.written(
                 frame=frame,
                 text=row.row_name,
-                at=Point2(left + self.cell_inset, middle),
+                at=ImagePoint(x=left + self.cell_inset, y=middle),
                 anchor=Anchor.LEFT_MIDDLE,
             )
             frame = value.written(
                 frame=frame,
                 text=row.value,
-                at=Point2(right - self.cell_inset, middle),
+                at=ImagePoint(x=right - self.cell_inset, y=middle),
                 anchor=Anchor.RIGHT_MIDDLE,
             )
         return frame.lined(
-            start=Point2(left, top + height),
-            end=Point2(right, top + height),
+            start=ImagePoint(x=left, y=top + height),
+            end=ImagePoint(x=right, y=top + height),
             color=self.theme.hairline,
             thickness=2,
         )
@@ -218,7 +219,7 @@ class TextCard(HeldSlide):
     Pixels from the heading's middle to the line's middle.
     """
 
-    def frame_at(self, *, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> ColorImage:
         """
         :param moment: A moment of the slide, from its start.
         :return: The card, the same at every moment.
@@ -229,12 +230,12 @@ class TextCard(HeldSlide):
         frame = self.theme.typesetting(size=TextSize.BODY, face=FontFace.BOLD).written(
             frame=frame,
             text=self.heading,
-            at=Point2(centre, middle - self.line_gap / 2),
+            at=ImagePoint(x=centre, y=middle - self.line_gap / 2),
             anchor=Anchor.CENTRE_MIDDLE,
         )
         return self.theme.typesetting(size=TextSize.BODY).written(
             frame=frame,
             text=self.line,
-            at=Point2(centre, middle + self.line_gap / 2),
+            at=ImagePoint(x=centre, y=middle + self.line_gap / 2),
             anchor=Anchor.CENTRE_MIDDLE,
         )

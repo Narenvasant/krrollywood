@@ -8,7 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 
-from krrollywood.frame import Frame
+
+from krrood_image.image import ColorImage
 from krrollywood.timeline import Overlay
 
 
@@ -19,11 +20,11 @@ class ProgressStamp(Overlay):
     """
 
     def drawn_over(
-        self, *, frame: Frame, moment: timedelta, runs_for: timedelta
-    ) -> Frame:
+        self, *, frame: ColorImage, moment: timedelta, runs_for: timedelta
+    ) -> ColorImage:
         stamped = frame.pixels.copy()
         stamped[0, 0] = stamped_value(moment, runs_for)
-        return Frame(pixels=stamped)
+        return ColorImage(pixels=stamped)
 
 
 def stamped_value(moment: timedelta, runs_for: timedelta) -> int:
