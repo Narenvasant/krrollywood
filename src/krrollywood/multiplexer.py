@@ -8,21 +8,13 @@ import subprocess
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import timedelta
-from enum import StrEnum
 from pathlib import Path
 
 from krrollywood.encoding import FfmpegEncoderProgram, VideoFile
+from krrollywood.language import Language
 from krrood.units import BitRate, DataSize
 
 # %% the tracks of the mp4
-
-
-class Language(StrEnum):
-    """
-    A language a track is in, as its ISO 639-2 code.
-    """
-
-    ENGLISH = "eng"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -36,7 +28,7 @@ class Track(ABC):
     The file the stream is read from.
     """
 
-    language: Language = Language.ENGLISH
+    language: Language = Language.AMERICAN_ENGLISH
     """
     The language the track is in.
     """
@@ -81,7 +73,7 @@ class NarrationTrack(Track):
             "-ac",
             "1",
             "-metadata:s:a:0",
-            f"language={self.language}",
+            f"language={self.language.three_letter_code}",
         ]
 
 
@@ -98,7 +90,7 @@ class SubtitleTrack(Track):
             "-c:s",
             "mov_text",
             "-metadata:s:s:0",
-            f"language={self.language}",
+            f"language={self.language.three_letter_code}",
             "-disposition:s:0",
             "default",
         ]

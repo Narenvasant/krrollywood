@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 
 from krrollywood.encoding import FfmpegEncoderProgram, VideoFile
+from krrollywood.language import Language
 from krrollywood.multiplexer import (
-    Language,
     MediaMultiplexer,
     NarrationTrack,
     PictureTrack,
@@ -54,10 +54,10 @@ def test_the_narration_is_encoded_at_its_bit_rate() -> None:
 
 
 def test_a_track_is_labelled_with_its_language() -> None:
-    options = SubtitleTrack(path=TRACK_FILE, language=Language.ENGLISH).options(
-        input_index=INPUT_INDEX
-    )
-    assert f"language={Language.ENGLISH}" in options
+    options = SubtitleTrack(
+        path=TRACK_FILE, language=Language.AMERICAN_ENGLISH
+    ).options(input_index=INPUT_INDEX)
+    assert f"language={Language.AMERICAN_ENGLISH.three_letter_code}" in options
 
 
 def test_the_sound_takes_the_narration_over_the_video_and_the_subtitle_allowance() -> (

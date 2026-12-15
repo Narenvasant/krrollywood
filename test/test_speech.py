@@ -13,10 +13,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from krrollywood.language import Language
 from krrollywood.cache import SceneCache
 from krrollywood.narration import NarratedLine
 from krrollywood.speech import (
-    KokoroLanguage,
     KokoroTextToSpeech,
     KokoroVoice,
     SoundChannel,
@@ -164,4 +164,9 @@ def test_the_kokoro_model_is_asked_for_the_chosen_voice_and_language(
     monkeypatch.setitem(sys.modules, "kokoro_onnx", speech_model)
     voice = KokoroTextToSpeech(cache=SceneCache(name="narration", root=tmp_path))
     NarratedLine(written="one two").spoken_by(voice=voice)
-    assert asked == [(KokoroVoice.HEART, KokoroLanguage.AMERICAN_ENGLISH)]
+    assert asked == [(KokoroVoice.HEART, voice.model_language)]
+
+
+def test_the_kokoro_model_is_given_american_english_by_its_own_name() -> None:
+    voice = KokoroTextToSpeech(language=Language.AMERICAN_ENGLISH)
+    assert voice.model_language == "en-us"

@@ -20,6 +20,7 @@ from numpy.typing import NDArray
 from krrood.patterns.classproperty import classproperty
 
 from krrollywood.cache import SceneCache
+from krrollywood.language import Language
 
 # %% how loud
 
@@ -182,17 +183,6 @@ class KokoroVoice(StrEnum):
     """
 
 
-class KokoroLanguage(StrEnum):
-    """
-    The languages the Kokoro speech model reads text in, as the model names them.
-    """
-
-    AMERICAN_ENGLISH = "en-us"
-    """
-    English as spoken in the United States.
-    """
-
-
 @dataclass(kw_only=True)
 class KokoroTextToSpeech(TextToSpeech):
     """
@@ -212,7 +202,7 @@ class KokoroTextToSpeech(TextToSpeech):
     How fast it speaks, one being the model's own pace.
     """
 
-    language: KokoroLanguage = KokoroLanguage.AMERICAN_ENGLISH
+    language: Language = Language.AMERICAN_ENGLISH
     """
     The language the text is read in.
     """
@@ -261,6 +251,14 @@ class KokoroTextToSpeech(TextToSpeech):
     loudness and none clips.
     """
 
+    @property
+    def model_language(self) -> str:
+        """
+        The language the text is read in, as the model names it: its BCP 47 tag in lower
+        case.
+        """
+        return self.language.lower()
+
     def speaks(self, *, text: str, pace: float = 1.0) -> SoundChannel:
         """
         :param text: What to say.
@@ -283,7 +281,7 @@ class KokoroTextToSpeech(TextToSpeech):
             reusing speech cut the old way.
         """
         said = (
-            f"{self.voice}|{speed}|{self.language}|{self.silence_level.decibels}|"
+            f"{self.voice}|{speed}|{self.model_language}|{self.silence_level.decibels}|"
             f"{self.breath_before.total_seconds()}|"
             f"{self.breath_after.total_seconds()}|{self.peak.decibels}|{text}"
         )
@@ -300,7 +298,7 @@ class KokoroTextToSpeech(TextToSpeech):
 
         model = Kokoro(model_path=str(self.model), voices_path=str(self.voices))
         samples, sample_rate = model.create(
-            text=text, voice=self.voice, speed=speed, lang=self.language
+            text=text, voice=self.voice, speed=speed, lang=self.model_language
         )
         return (
             SoundChannel(samples=samples.astype(np.float32), sample_rate=sample_rate)
