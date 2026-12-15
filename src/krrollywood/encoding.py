@@ -34,13 +34,13 @@ class PixelFormat(StrEnum):
     How the encoder lays out the pixels of a frame, as it names the layouts.
     """
 
-    RGB24 = "rgb24"
+    RED_GREEN_BLUE_BYTES = "rgb24"
     """
     A byte each of red, green and blue per pixel: what a
     :class:`~krrood_image.image.ColorImage` holds.
     """
 
-    YUV420P = "yuv420p"
+    BRIGHTNESS_WITH_QUARTER_COLOR = "yuv420p"
     """
     Brightness per pixel and colour per square of four: the layout every player decodes,
     which needs even frame sides.
@@ -189,7 +189,7 @@ class H264Encoder:
     The program that encodes.
     """
 
-    pixel_format: PixelFormat = PixelFormat.YUV420P
+    pixel_format: PixelFormat = PixelFormat.BRIGHTNESS_WITH_QUARTER_COLOR
     """
     How the pixels of the file are laid out.
     """
@@ -261,7 +261,7 @@ class H264Encoder:
                 "-f",
                 "rawvideo",
                 "-pix_fmt",
-                PixelFormat.RGB24,
+                PixelFormat.RED_GREEN_BLUE_BYTES,
                 "-s",
                 f"{resolution.width}x{resolution.height}",
                 "-r",

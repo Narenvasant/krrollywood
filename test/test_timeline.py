@@ -195,7 +195,8 @@ def test_a_timeline_plays_as_one_scene_of_a_longer_timeline() -> None:
     )
     assert whole.duration == chapter.duration + hold
     assert [
-        first_grey(whole.frame_at(moment=seconds(t))) for t in (0.25, 0.75, 1.25)
+        first_grey(whole.frame_at(moment=seconds(second)))
+        for second in (0.25, 0.75, 1.25)
     ] == [*greys]
 
 
