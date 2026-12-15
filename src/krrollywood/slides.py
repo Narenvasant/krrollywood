@@ -137,7 +137,7 @@ class TabularDataSlide(HeldSlide):
         :param moment: A moment of the slide, from its start.
         :return: The table, the same at every moment.
         """
-        frame = self.theme.page_of(resolution=self.resolution)
+        frame = self.theme.blank_page(resolution=self.resolution)
         left = self.resolution.width / 2 - self.table_width / 2
         right = left + self.table_width
         height = self.row_pitch * len(self.rows)
@@ -224,7 +224,7 @@ class TextCard(HeldSlide):
         :param moment: A moment of the slide, from its start.
         :return: The card, the same at every moment.
         """
-        frame = self.theme.page_of(resolution=self.resolution)
+        frame = self.theme.blank_page(resolution=self.resolution)
         centre = self.resolution.width / 2
         middle = self.resolution.stage_height / 2
         frame = self.theme.typesetting(size=TextSize.BODY, face=FontFace.BOLD).written(

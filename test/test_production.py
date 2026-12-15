@@ -264,7 +264,7 @@ def test_a_production_draws_its_overlays_and_its_captions_in_their_style() -> No
         ),
         captions=BoxedCaption(),
     )
-    picture = made.picture_of(narrated=made.narrated_timeline())
+    picture = made.encoded_picture(narrated=made.narrated_timeline())
     assert isinstance(picture, Subtitled)
     assert isinstance(picture.captions, BoxedCaption)
     assert picture.style.overlays == [bar]
@@ -282,7 +282,7 @@ def test_soft_subtitles_leave_the_picture_its_overlays_and_no_captions() -> None
         ),
         subtitling=Subtitling.SOFT,
     )
-    picture = made.picture_of(narrated=made.narrated_timeline())
+    picture = made.encoded_picture(narrated=made.narrated_timeline())
     assert not isinstance(picture, Subtitled)
     assert picture.style.overlays == [bar]
 

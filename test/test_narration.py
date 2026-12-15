@@ -36,7 +36,7 @@ from .voices import EvenlyPacedTextToSpeech
 SAMPLE_RATE = 100
 NO_TIME = timedelta(0)
 SLIDE_SIZE = Resolution(width=16, height=9)
-PLAYER_ROOM = SubtitleRoom.of_player()
+PLAYER_ROOM = SubtitleRoom.player_rendered()
 EIGHT_WORDS = "one two three four five six seven eight"
 ONE_WORD_TIME = timedelta(seconds=0.5)
 VOICE = EvenlyPacedTextToSpeech(time_per_word=ONE_WORD_TIME)

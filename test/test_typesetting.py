@@ -43,10 +43,10 @@ def test_several_rows_centred_on_a_point_hang_half_their_height_each_side() -> N
 def test_wrapping_breaks_at_spaces_to_fit_the_width() -> None:
     setting = Typesetting(size=TEXT_SIZE)
     text = "one two three four"
-    narrow = setting.width_of(text=text) / 2
+    narrow = setting.text_width(text=text) / 2
     wrapped = setting.wrapped(text=text, width=narrow)
     assert wrapped.count("\n") >= 1
-    assert all(setting.width_of(text=line) <= narrow for line in wrapped.split("\n"))
+    assert all(setting.text_width(text=line) <= narrow for line in wrapped.split("\n"))
     assert wrapped.replace("\n", " ") == text
 
 

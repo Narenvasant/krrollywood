@@ -122,7 +122,7 @@ class SpokenLine:
         :return: The line cut into subtitles, each short enough for the room, each shown
             for its share of the speech by its share of the letters.
         """
-        fitting = room if room is not None else SubtitleRoom.of_player()
+        fitting = room if room is not None else SubtitleRoom.player_rendered()
         pieces = fitting.pieces(written=self.line.written)
         letters = sum(len(piece) for piece in pieces)
         cues: list[SubtitleCue] = []
@@ -226,7 +226,7 @@ class Narration:
             given.
         :return: The path.
         """
-        fitting = room if room is not None else SubtitleRoom.of_player()
+        fitting = room if room is not None else SubtitleRoom.player_rendered()
         path.write_text(
             SubRipFile(cues=self.cues(room=fitting), room=fitting).text,
             encoding="utf-8",

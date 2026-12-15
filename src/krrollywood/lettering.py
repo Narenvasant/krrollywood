@@ -90,7 +90,7 @@ class Typeface:
     The font of code.
     """
 
-    def name_of(self, *, face: FontFace) -> str:
+    def font_name(self, *, face: FontFace) -> str:
         """
         :param face: A face.
         :return: The font this typeface sets it in.
@@ -113,7 +113,7 @@ class Typeface:
         :raises ValueError: If no font of the face's name is installed.
         """
         found = font_manager.findfont(
-            font_manager.FontProperties(self.name_of(face=face)),
+            font_manager.FontProperties(self.font_name(face=face)),
             fallback_to_default=False,
         )
         return ImageFont.truetype(found, size)

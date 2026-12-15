@@ -162,7 +162,7 @@ class BoxedCaption(CaptionStyle):
         """
         resolution = frame.resolution
         lettering = Typesetting(size=TextSize.BODY, color=self.theme.footage_text)
-        width = max(lettering.width_of(text=row) for row in rows) + 2 * self.padding
+        width = max(lettering.text_width(text=row) for row in rows) + 2 * self.padding
         height = (
             TextSize.BODY
             + (len(rows) - 1) * self.row_pitch

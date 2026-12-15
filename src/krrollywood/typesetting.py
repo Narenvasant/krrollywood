@@ -174,7 +174,7 @@ class Typesetting:
         )
         return ColorImage(pixels=np.array(picture))
 
-    def width_of(self, *, text: str) -> float:
+    def text_width(self, *, text: str) -> float:
         """
         :param text: One line.
         :return: How many pixels wide it is set.
@@ -191,7 +191,7 @@ class Typesetting:
         line = ""
         for word in text.split():
             candidate = word if not line else f"{line} {word}"
-            if self.width_of(text=candidate) <= width or not line:
+            if self.text_width(text=candidate) <= width or not line:
                 line = candidate
             else:
                 lines.append(line)

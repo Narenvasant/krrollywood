@@ -45,7 +45,7 @@ def test_a_framing_cuts_the_margins_it_names_off_a_picture() -> None:
     rows, columns = 6, 8
     pixels = np.arange(rows * columns * 3, dtype=np.uint8).reshape(rows, columns, 3)
     framing = Framing(top=1, left=2, right=1, bottom=0)
-    framed = framing.of(picture=ColorImage(pixels=pixels)).pixels
+    framed = framing.cropped(picture=ColorImage(pixels=pixels)).pixels
     assert framed.shape == (
         rows - framing.top - framing.bottom,
         columns - framing.left - framing.right,

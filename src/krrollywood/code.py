@@ -72,7 +72,7 @@ class Token(StrEnum):
     """
 
     @classmethod
-    def of(cls, *, kind: _TokenType, text: str, following: str) -> Token:
+    def from_lexed_piece(cls, *, kind: _TokenType, text: str, following: str) -> Token:
         """
         :param kind: What the lexer took a piece of a line for.
         :param text: The piece.
@@ -161,7 +161,7 @@ class CodeLine:
             following = next(
                 (later for _, later in lexed[index + 1 :] if not later.isspace()), ""
             )
-            token = Token.of(kind=kind, text=text, following=following)
+            token = Token.from_lexed_piece(kind=kind, text=text, following=following)
             if pieces and pieces[-1].token is token:
                 pieces[-1] = CodePiece(text=pieces[-1].text + text, token=token)
             else:
@@ -213,7 +213,7 @@ class CodeTypesetting:
         """
         return self.theme.typesetting(size=self.size, face=FontFace.MONO)
 
-    def color_of(self, *, token: Token) -> Color:
+    def token_color(self, *, token: Token) -> Color:
         """
         :param token: A kind of piece.
         :return: What pieces of that kind are written in.
@@ -246,8 +246,8 @@ class CodeTypesetting:
         """
         x, y = float(at.x), float(at.y)
         for span in marked:
-            left = x + self.width_of(text=line.text[: span.first])
-            right = x + self.width_of(text=line.text[: span.after_last])
+            left = x + self.text_width(text=line.text[: span.first])
+            right = x + self.text_width(text=line.text[: span.after_last])
             frame = frame.filled(
                 around=ImageBox.from_corner_and_size(
                     left=left - 3,
@@ -262,7 +262,7 @@ class CodeTypesetting:
                 coloured = Typesetting(
                     size=self.size,
                     face=FontFace.MONO,
-                    color=self.color_of(token=piece.token),
+                    color=self.token_color(token=piece.token),
                     typeface=self.theme.typeface,
                 )
                 frame = coloured.written(
@@ -271,12 +271,12 @@ class CodeTypesetting:
                     at=ImagePoint(x=x, y=y),
                     anchor=Anchor.LEFT_MIDDLE,
                 )
-            x += self.face.width_of(text=piece.text)
+            x += self.face.text_width(text=piece.text)
         return frame
 
-    def width_of(self, *, text: str) -> float:
+    def text_width(self, *, text: str) -> float:
         """
         :param text: A stretch of one line.
         :return: How many pixels wide it is set.
         """
-        return self.face.width_of(text=text)
+        return self.face.text_width(text=text)

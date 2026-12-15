@@ -53,7 +53,7 @@ class Framing:
     Rows cut off the bottom.
     """
 
-    def of(self, *, picture: ColorImage) -> ColorImage:
+    def cropped(self, *, picture: ColorImage) -> ColorImage:
         """
         :param picture: A picture.
         :return: What is left of it inside the margins.
@@ -96,7 +96,7 @@ class ViewOfTheRun:
         :param into: How far into the stretch.
         :return: What the camera saw then, framed.
         """
-        return self.framing.of(
+        return self.framing.cropped(
             picture=self.video.frame_at(moment=self.starts_at + into)
         )
 
@@ -139,7 +139,7 @@ class FootageFrame(Role[ColorImage]):
         lettering = Typesetting(
             size=TextSize.LABEL, face=FontFace.BOLD, color=self.theme.footage_text
         )
-        width = lettering.width_of(text=text) + 2 * self.badge_padding
+        width = lettering.text_width(text=text) + 2 * self.badge_padding
         x, y = float(at.x), float(at.y)
         if anchor is Anchor.LEFT_TOP:
             badge = ImageBox.from_corner_and_size(

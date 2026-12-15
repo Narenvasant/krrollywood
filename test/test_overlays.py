@@ -27,7 +27,7 @@ def test_the_progress_bar_fills_the_top_of_the_frame_as_far_as_the_video_has_pla
     theme = VideoTheme.dark()
     bar = ProgressBar(theme=theme)
     drawn = bar.drawn_over(
-        frame=theme.page_of(resolution=FRAME_SIZE),
+        frame=theme.blank_page(resolution=FRAME_SIZE),
         moment=timedelta(seconds=played_seconds),
         runs_for=RUNS_FOR,
     ).pixels
@@ -43,7 +43,7 @@ def test_the_progress_bar_fills_the_top_of_the_frame_as_far_as_the_video_has_pla
 
 def test_the_progress_bar_runs_on_across_the_scenes_of_a_timeline() -> None:
     theme = VideoTheme.dark()
-    page = theme.page_of(resolution=FRAME_SIZE)
+    page = theme.blank_page(resolution=FRAME_SIZE)
     hold = timedelta(seconds=2)
     moment = timedelta(seconds=3)
     timeline = VideoTimeline(

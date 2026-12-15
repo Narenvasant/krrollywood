@@ -135,7 +135,7 @@ class SubtitleRoom:
     """
 
     @classmethod
-    def of_player(cls) -> SubtitleRoom:
+    def player_rendered(cls) -> SubtitleRoom:
         """
         :return: What a player's own text shows at a glance: one row of 42 characters,
             so that its text size, which differs from player to player, stays inside the

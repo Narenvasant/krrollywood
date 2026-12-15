@@ -15,7 +15,7 @@ from krrollywood.subtitles import (
     WordCuts,
 )
 
-PLAYER_ROOM = SubtitleRoom.of_player()
+PLAYER_ROOM = SubtitleRoom.player_rendered()
 TWO_ROWS = SubtitleRoom(characters_per_row=PLAYER_ROOM.characters_per_row, rows=2)
 LONG_SENTENCE = (
     "The working-memory backend evaluates the support condition again in "

@@ -111,7 +111,7 @@ class VideoProduction:
         narrated.check()
         return narrated
 
-    def picture_of(self, *, narrated: NarratedTimeline) -> VideoTimeline:
+    def encoded_picture(self, *, narrated: NarratedTimeline) -> VideoTimeline:
         """
         :param narrated: The narrated timeline.
         :return: What is encoded as the picture: the timeline with its subtitles drawn
@@ -153,7 +153,7 @@ class VideoProduction:
             duration.total_seconds(),
             len(narrated.scenes),
         )
-        picture = self.picture_of(narrated=narrated)
+        picture = self.encoded_picture(narrated=narrated)
         silent = self.encoder.encode(
             timeline=picture,
             path=path.with_name(path.stem + "_silent.mp4"),

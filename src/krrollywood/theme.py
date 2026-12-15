@@ -160,7 +160,7 @@ class VideoTheme:
         """
         return Color.from_hexadecimal(hexadecimal_color="#1F2328")
 
-    def page_of(self, *, resolution: Resolution) -> ColorImage:
+    def blank_page(self, *, resolution: Resolution) -> ColorImage:
         """
         :param resolution: The size of the frame.
         :return: An empty page of that size.

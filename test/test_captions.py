@@ -35,7 +35,7 @@ HOLD = timedelta(seconds=4)
 NO_TIME = timedelta(0)
 
 
-def timeline_of(
+def still_timeline(
     resolution: Resolution, grey: int = WHITE, **changes: object
 ) -> VideoTimeline:
     """
@@ -68,11 +68,11 @@ def narrated_saying(
         ),
     )
     return NarratedTimeline(
-        role_taker=timeline_of(WIDE, **changes), narration=Narration(lines=[line])
+        role_taker=still_timeline(WIDE, **changes), narration=Narration(lines=[line])
     )
 
 
-def inks_of(frame: ColorImage) -> set:
+def ink_colors(frame: ColorImage) -> set:
     """
     :return: The colours a frame holds, as bytes.
     """
@@ -101,7 +101,7 @@ def band_rows(frame: ColorImage) -> slice:
 def test_a_subtitled_timeline_draws_the_cue_of_the_moment_into_the_band_and_nothing_else() -> (
     None
 ):
-    timeline = timeline_of(SMALL)
+    timeline = still_timeline(SMALL)
     subtitled = Subtitled(scenes=timeline.scenes, style=timeline.style, cues=[CAPTION])
     assert subtitled.duration == timeline.duration
     assert subtitled.frame_count == timeline.frame_count
@@ -125,7 +125,8 @@ def test_burned_in_subtitles_show_a_whole_clause_on_two_rows_of_the_band() -> No
     assert len(burned_in) < len(players)
     assert all(len(cue.rows(room=room)) <= room.rows for cue in burned_in)
     assert any(
-        len(cue.text) > SubtitleRoom.of_player().characters_per_row for cue in burned_in
+        len(cue.text) > SubtitleRoom.player_rendered().characters_per_row
+        for cue in burned_in
     )
     subtitled = Subtitled.over(narrated=narrated)
     assert subtitled.cues == burned_in
@@ -161,7 +162,7 @@ def test_subtitles_are_written_over_a_timeline_that_keeps_its_overlays() -> None
 def test_over_footage_the_caption_is_white_on_a_band_shaded_towards_black() -> None:
     footage_grey = 120
     subtitled = Subtitled(
-        scenes=timeline_of(SMALL, footage_grey).scenes,
+        scenes=still_timeline(SMALL, footage_grey).scenes,
         style=TimelineStyle(frames_per_second=10, dissolve=NO_TIME),
         cues=[CAPTION],
     )
@@ -179,7 +180,7 @@ def test_a_boxed_caption_is_written_light_on_a_shaded_box_over_the_bottom_of_the
     resolution = Resolution(width=640, height=360)
     style = BoxedCaption()
     subtitled = Subtitled(
-        scenes=timeline_of(resolution).scenes,
+        scenes=still_timeline(resolution).scenes,
         style=TimelineStyle(frames_per_second=10, dissolve=NO_TIME),
         cues=[CAPTION],
         captions=style,
@@ -192,7 +193,7 @@ def test_a_boxed_caption_is_written_light_on_a_shaded_box_over_the_bottom_of_the
     ]
     assert box_rows.min() > resolution.height / 2
     assert 0 < box_columns.min() and box_columns.max() < resolution.width - 1
-    assert tuple(style.theme.footage_text.to_red_green_blue_bytes()) in inks_of(
+    assert tuple(style.theme.footage_text.to_red_green_blue_bytes()) in ink_colors(
         ColorImage(pixels=box)
     )
     assert (written.pixels[: box_rows.min()] == WHITE).all()
@@ -207,7 +208,7 @@ def test_a_band_caption_on_the_page_of_its_theme_is_written_in_its_text_colour()
         scenes=[
             TimelineScene(
                 role_taker=SingleFrameSlide(
-                    picture=theme.page_of(resolution=SMALL), held_for=HOLD
+                    picture=theme.blank_page(resolution=SMALL), held_for=HOLD
                 )
             )
         ],
@@ -218,7 +219,7 @@ def test_a_band_caption_on_the_page_of_its_theme_is_written_in_its_text_colour()
     written = subtitled.frame_at(moment=WHILE_CAPTIONED)
     band = written.pixels[band_rows(written)]
     edge = 10
-    assert tuple(theme.text.to_red_green_blue_bytes()) in inks_of(
+    assert tuple(theme.text.to_red_green_blue_bytes()) in ink_colors(
         ColorImage(pixels=band)
     )
     assert (

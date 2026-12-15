@@ -20,7 +20,7 @@ CODE_SIZE = 24
 QUERY = 'an(entity(trial.episode).where(contains(name, "cube"), 3))'
 
 
-def inks_of(frame: ColorImage) -> set:
+def ink_colors(frame: ColorImage) -> set:
     """
     :return: The colours a frame holds, as bytes.
     """
@@ -77,13 +77,13 @@ def test_coloured_code_is_as_wide_as_the_same_line_in_one_colour_and_carries_its
 ):
     line = CodeLine(text='a(MotionEvent)("x")')
     code = CodeTypesetting(size=CODE_SIZE)
-    assert code.width_of(text=line.text) == Typesetting(
+    assert code.text_width(text=line.text) == Typesetting(
         size=CODE_SIZE, face=FontFace.MONO
-    ).width_of(text=line.text)
+    ).text_width(text=line.text)
     blank = ColorImage.uniform(resolution=FRAME_SIZE, color=VideoTheme.neutral().page)
-    inks = inks_of(code.written(frame=blank, line=line, at=ImagePoint(x=10, y=30)))
+    inks = ink_colors(code.written(frame=blank, line=line, at=ImagePoint(x=10, y=30)))
     for token in (Token.CLASS, Token.STRING, Token.CALL):
-        assert tuple(code.color_of(token=token).to_red_green_blue_bytes()) in inks
+        assert tuple(code.token_color(token=token).to_red_green_blue_bytes()) in inks
 
 
 def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_else_is() -> (
@@ -98,9 +98,9 @@ def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_els
         frame=blank, line=line, at=start, marked=[LineSpan(first=10, after_last=24)]
     )
     plain = code.written(frame=blank, line=line, at=start)
-    assert marker in inks_of(marked)
-    assert marker not in inks_of(plain)
-    before_the_mark = int(10 + code.width_of(text=line.text[:2]) + 1)
+    assert marker in ink_colors(marked)
+    assert marker not in ink_colors(plain)
+    before_the_mark = int(10 + code.text_width(text=line.text[:2]) + 1)
     assert tuple(marked.pixels[30, before_the_mark]) != marker
 
 
@@ -109,13 +109,14 @@ def test_code_is_coloured_in_the_colours_of_its_theme() -> None:
     neutral = CodeTypesetting(size=CODE_SIZE)
     line = CodeLine(text='Tick(name="pick")')
     written = dark.written(
-        frame=dark.theme.page_of(resolution=FRAME_SIZE),
+        frame=dark.theme.blank_page(resolution=FRAME_SIZE),
         line=line,
         at=ImagePoint(x=10, y=30),
     )
-    inks = inks_of(written)
-    assert tuple(dark.color_of(token=Token.CLASS).to_red_green_blue_bytes()) in inks
-    assert tuple(dark.color_of(token=Token.STRING).to_red_green_blue_bytes()) in inks
+    inks = ink_colors(written)
+    assert tuple(dark.token_color(token=Token.CLASS).to_red_green_blue_bytes()) in inks
+    assert tuple(dark.token_color(token=Token.STRING).to_red_green_blue_bytes()) in inks
     assert (
-        tuple(neutral.color_of(token=Token.CLASS).to_red_green_blue_bytes()) not in inks
+        tuple(neutral.token_color(token=Token.CLASS).to_red_green_blue_bytes())
+        not in inks
     )
