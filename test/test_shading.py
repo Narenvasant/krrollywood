@@ -23,6 +23,10 @@ GREY = 200
 def test_a_shade_darker_than_black_or_lighter_than_nothing_is_rejected(
     shade_type: type, darkness: float
 ) -> None:
+    """
+    A darkness outside zero to one raises :class:`DarknessOutOfRange` for every kind of
+    shade.
+    """
     with pytest.raises(DarknessOutOfRange):
         shade_type(darkness=darkness)
 
@@ -31,6 +35,9 @@ def test_a_shade_darker_than_black_or_lighter_than_nothing_is_rejected(
 
 
 def test_an_even_shade_darkens_inside_its_box_and_leaves_the_rest() -> None:
+    """
+    Inside the box every pixel is darkened by the shade's darkness; outside, none is.
+    """
     shade = EvenShade(darkness=0.5, corner_radius=5)
     result = shade.over(
         frame=FRAME_SIZE.blank(grey=GREY),
@@ -43,6 +50,10 @@ def test_an_even_shade_darkens_inside_its_box_and_leaves_the_rest() -> None:
 
 
 def test_an_even_shade_rounds_its_corners_by_its_radius() -> None:
+    """
+    A corner radius leaves the box's corner pixel unshaded, where a square shade darkens
+    it.
+    """
     box = ImageBox.from_corner_and_size(left=50, top=20, width=100, height=60)
     square = EvenShade(darkness=0.5).over(frame=FRAME_SIZE.blank(grey=GREY), area=box)
     rounded = EvenShade(darkness=0.5, corner_radius=10).over(
@@ -57,6 +68,10 @@ def test_an_even_shade_rounds_its_corners_by_its_radius() -> None:
 
 
 def test_a_gradient_shade_deepens_from_its_top_edge() -> None:
+    """
+    A gradient leaves its top edge as it was and reaches its full darkness at the
+    bottom.
+    """
     shade = GradientShade(darkness=0.8)
     result = shade.over(
         frame=FRAME_SIZE.blank(grey=GREY),
@@ -70,6 +85,9 @@ def test_a_gradient_shade_deepens_from_its_top_edge() -> None:
 def test_a_gradient_shade_is_at_its_full_darkness_from_its_share_of_the_height_down() -> (
     None
 ):
+    """
+    Below its deepening share of the box's height, the gradient stays at full darkness.
+    """
     shade = GradientShade(darkness=0.8, deepening_share=0.5)
     top, height = 50, 50
     result = shade.over(

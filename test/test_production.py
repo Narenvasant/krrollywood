@@ -155,6 +155,10 @@ def burned_in(tmp_path_factory: pytest.TempPathFactory) -> VideoFile:
 def test_the_minimal_video_plays_its_scenes_at_their_size_and_rate(
     burned_in: VideoFile,
 ) -> None:
+    """
+    The made video has the resolution and frame rate asked for and lasts as long as its
+    narrated timeline, within a frame.
+    """
     narrated = production().narrated_timeline()
     assert burned_in.resolution == RESOLUTION
     assert burned_in.frames_per_second == pytest.approx(FRAMES_PER_SECOND)
@@ -166,6 +170,9 @@ def test_the_minimal_video_plays_its_scenes_at_their_size_and_rate(
 def test_the_minimal_video_carries_its_narration_and_no_subtitle_track(
     burned_in: VideoFile,
 ) -> None:
+    """
+    With burned-in subtitles the video holds a sound stream and no subtitle stream.
+    """
     assert holds_stream(burned_in, StreamKind.SOUND)
     assert not holds_stream(burned_in, StreamKind.SUBTITLES)
 
@@ -173,6 +180,9 @@ def test_the_minimal_video_carries_its_narration_and_no_subtitle_track(
 def test_the_minimal_video_leaves_nothing_but_itself_beside_it(
     burned_in: VideoFile,
 ) -> None:
+    """
+    The files made on the way to the video are removed once it is written.
+    """
     assert [path.name for path in burned_in.path.parent.iterdir()] == [
         burned_in.path.name
     ]
@@ -181,6 +191,9 @@ def test_the_minimal_video_leaves_nothing_but_itself_beside_it(
 def test_the_subtitles_are_burned_into_the_band_while_a_line_is_said(
     burned_in: VideoFile,
 ) -> None:
+    """
+    While the first line is said, its caption darkens the subtitle band.
+    """
     band = slice(int(RESOLUTION.stage_height), RESOLUTION.height)
     lead = production().storyboard.lead
     said = burned_in.frame_at(moment=lead + timedelta(seconds=0.5))
@@ -190,6 +203,9 @@ def test_the_subtitles_are_burned_into_the_band_while_a_line_is_said(
 def test_the_video_is_encoded_to_its_picture_bit_rate(
     burned_in: VideoFile,
 ) -> None:
+    """
+    The video stays within what its picture bit rate allows over its length.
+    """
     allowed = production().picture_bit_rate.accumulated_amount(
         duration=burned_in.duration
     )
@@ -200,6 +216,10 @@ def test_the_video_is_encoded_to_its_picture_bit_rate(
 
 
 def test_a_slide_is_held_until_its_line_has_been_said() -> None:
+    """
+    A narrated slide is held for its line with the lead and tail; an unnarrated one
+    keeps its own hold.
+    """
     made = production()
     narrated = made.narrated_timeline()
     said = VOICE.speaks(text=narrated.narration.lines[0].line.said).duration
@@ -214,6 +234,9 @@ def test_a_slide_is_held_until_its_line_has_been_said() -> None:
 def test_soft_subtitles_go_in_as_a_track_and_a_subrip_file_beside_it(
     tmp_path: Path,
 ) -> None:
+    """
+    Soft subtitles become a track of the video and a SubRip file next to it.
+    """
     video = production(Subtitling.SOFT).written_to(path=tmp_path / "minimal.mp4")
     assert holds_stream(video, StreamKind.SUBTITLES) and holds_stream(
         video, StreamKind.SOUND
@@ -237,10 +260,16 @@ class FixedSizeProduction(VideoProduction):
     """
 
     def size_allowed_for(self, *, duration: timedelta) -> DataSize:
+        """
+        :return: The size this production is given, whatever the duration.
+        """
         return self.largest
 
 
 def test_a_production_that_allows_another_size_budgets_its_picture_from_it() -> None:
+    """
+    A production with its own size limit gives the picture what the sound leaves of it.
+    """
     made = FixedSizeProduction(
         storyboard=minimal_storyboard(),
         voice=VOICE,
@@ -255,6 +284,10 @@ def test_a_production_that_allows_another_size_budgets_its_picture_from_it() -> 
 
 
 def test_a_production_draws_its_overlays_and_its_captions_in_their_style() -> None:
+    """
+    With burned-in subtitles, the encoded picture is captioned in the production's
+    caption style and keeps its timeline's overlays.
+    """
     bar = ProgressBar()
     made = VideoProduction(
         storyboard=minimal_storyboard(),
@@ -273,6 +306,10 @@ def test_a_production_draws_its_overlays_and_its_captions_in_their_style() -> No
 
 
 def test_soft_subtitles_leave_the_picture_its_overlays_and_no_captions() -> None:
+    """
+    With soft subtitles, the encoded picture is the timeline with its overlays and no
+    captions drawn in.
+    """
     bar = ProgressBar()
     made = VideoProduction(
         storyboard=minimal_storyboard(),
@@ -288,5 +325,8 @@ def test_soft_subtitles_leave_the_picture_its_overlays_and_no_captions() -> None
 
 
 def test_the_timeline_of_a_production_plays_in_the_production_timeline_style() -> None:
+    """
+    The production's timeline style is the one its narrated timeline plays in.
+    """
     made = production()
     assert made.narrated_timeline().role_taker.style is made.timeline_style

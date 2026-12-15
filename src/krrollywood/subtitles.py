@@ -247,6 +247,10 @@ class EvenCuts:
     """
 
     def __iter__(self) -> Iterator[WordCuts]:
+        """
+        :return: Every way of cutting the words with each cut at one of its likeliest
+            places and the cuts in order, likeliest first.
+        """
         tried = product(*(self.last_words_for(cut=cut) for cut in range(1, self.parts)))
         for last_words in tried:
             if list(last_words) == sorted(set(last_words)):

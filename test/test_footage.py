@@ -42,6 +42,9 @@ def seconds(amount: float) -> timedelta:
 
 
 def test_a_framing_cuts_the_margins_it_names_off_a_picture() -> None:
+    """
+    Cropping removes exactly the rows and columns each margin names.
+    """
     rows, columns = 6, 8
     pixels = np.arange(rows * columns * 3, dtype=np.uint8).reshape(rows, columns, 3)
     framing = Framing(top=1, left=2, right=1, bottom=0)
@@ -64,8 +67,19 @@ class CountingVideo(Video):
     """
 
     resolution: Resolution = CAMERA_SIZE
+    """
+    The size of every frame.
+    """
+
     duration: timedelta = seconds(100)
+    """
+    How long the recording runs.
+    """
+
     asked: list = field(default_factory=list)
+    """
+    Every moment a frame was asked for, in order.
+    """
 
     def frame_at(self, *, moment: timedelta) -> ColorImage:
         self.asked.append(moment)
@@ -77,6 +91,10 @@ class CountingVideo(Video):
 def test_a_view_reads_its_video_from_where_its_stretch_starts_through_its_framing() -> (
     None
 ):
+    """
+    A view asks its video for the moment its stretch starts plus how far into it, and
+    crops what comes back.
+    """
     video = CountingVideo(resolution=Resolution(width=200, height=100))
     starts_at, into = seconds(15.5), seconds(2)
     framing = Framing(top=10, bottom=10)
@@ -89,6 +107,10 @@ def test_a_view_reads_its_video_from_where_its_stretch_starts_through_its_framin
 
 
 def test_the_footage_fills_the_frame_with_the_inset_in_the_corner_in_step() -> None:
+    """
+    Both views are read at the same moment of the run, sped up alike, and the inset
+    lies in the bottom right corner inside the margin and above the subtitle band.
+    """
     inset_start, main_start = seconds(18), seconds(2.5)
     length, speed, moment = seconds(30), 2.0, seconds(2)
     own = ViewOfTheRun(video=CountingVideo(), starts_at=inset_start)
@@ -110,6 +132,9 @@ def test_the_footage_fills_the_frame_with_the_inset_in_the_corner_in_step() -> N
 
 
 def test_the_inset_shows_what_it_is_given_before_it_runs() -> None:
+    """
+    The inset holds its still for as long as it is shown, then plays its view.
+    """
     inset_start, shown_for = seconds(18), seconds(3)
     own = ViewOfTheRun(video=CountingVideo(), starts_at=inset_start)
     by_hand = ViewOfTheRun(video=CountingVideo(), starts_at=NO_TIME)
@@ -129,6 +154,10 @@ def test_the_inset_shows_what_it_is_given_before_it_runs() -> None:
 
 
 def test_the_title_stands_over_the_footage_and_fades_out_when_told() -> None:
+    """
+    The title is fully up until its time, then fades out over the fade, leaving the
+    footage as it was.
+    """
     footage = FootagePlayback(
         full_view=ViewOfTheRun(video=CountingVideo(), starts_at=NO_TIME),
         length=seconds(6),
@@ -156,6 +185,9 @@ def test_the_title_stands_over_the_footage_and_fades_out_when_told() -> None:
 def test_the_footage_lasts_the_stretch_divided_by_the_speed(
     length: timedelta, speed: float
 ) -> None:
+    """
+    Playing faster than recorded shortens the scene by the speed.
+    """
     scene = FootagePlayback(
         full_view=ViewOfTheRun(video=CountingVideo(), starts_at=NO_TIME),
         length=length,
@@ -165,6 +197,9 @@ def test_the_footage_lasts_the_stretch_divided_by_the_speed(
 
 
 def test_footage_at_its_own_pace_carries_no_speed_badge() -> None:
+    """
+    At a speed of one the frame is the footage alone, with no badge drawn.
+    """
     scene = FootagePlayback(
         full_view=ViewOfTheRun(video=CountingVideo(), starts_at=NO_TIME),
         length=seconds(5),
@@ -181,6 +216,10 @@ def test_footage_at_its_own_pace_carries_no_speed_badge() -> None:
 
 
 def test_a_badge_stands_at_the_corner_it_is_anchored_to() -> None:
+    """
+    A badge grows away from its anchor: right and down from the left top, left from the
+    right corners, and up from the right middle.
+    """
     resolution = Resolution(width=400, height=200)
     footage = FootageFrame(role_taker=resolution.blank(grey=0))
     corner = ImagePoint(x=300, y=100)
@@ -198,6 +237,9 @@ def test_a_badge_stands_at_the_corner_it_is_anchored_to() -> None:
 
 
 def test_the_speed_badge_stands_in_the_top_right_corner_inside_the_margin() -> None:
+    """
+    The speed badge keeps the margin from the top and right edges.
+    """
     resolution = Resolution(width=400, height=200)
     badged = (
         FootageFrame(role_taker=resolution.blank(grey=0)).speed_badged(speed=4.0).pixels

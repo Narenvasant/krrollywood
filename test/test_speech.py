@@ -33,6 +33,9 @@ PEAK = SoundLevel(decibels=-1.0)
 
 
 def test_speech_lasts_its_samples_over_its_rate() -> None:
+    """
+    A sound's duration follows from its sample count and rate.
+    """
     samples = 2400
     assert SoundChannel(
         samples=np.zeros(samples, dtype=np.float32), sample_rate=RATE
@@ -40,6 +43,10 @@ def test_speech_lasts_its_samples_over_its_rate() -> None:
 
 
 def test_sound_written_to_a_wave_file_reads_back_the_same(tmp_path: Path) -> None:
+    """
+    A sound survives a round trip through a wave file, within the precision of its
+    samples.
+    """
     samples = np.linspace(-1.0, 1.0, 480, dtype=np.float32)
     path = SoundChannel(samples=samples, sample_rate=RATE).written_to(
         path=tmp_path / "line.wav"
@@ -51,6 +58,9 @@ def test_sound_written_to_a_wave_file_reads_back_the_same(tmp_path: Path) -> Non
 
 
 def test_speech_is_trimmed_to_its_sound_keeping_a_breath_before_and_after() -> None:
+    """
+    Trimming cuts the silence around the sound down to a breath on either side.
+    """
     rate = 1000
     sound_length = 1
     samples = np.zeros(3 * rate, dtype=np.float32)
@@ -68,6 +78,9 @@ def test_speech_is_trimmed_to_its_sound_keeping_a_breath_before_and_after() -> N
 
 
 def test_speech_with_no_sound_is_kept_whole_when_trimmed() -> None:
+    """
+    Silence has nothing to trim to, so it is returned unchanged.
+    """
     silence = SoundChannel(samples=np.zeros(100, dtype=np.float32), sample_rate=100)
     assert (
         silence.trimmed(
@@ -80,6 +93,9 @@ def test_speech_with_no_sound_is_kept_whole_when_trimmed() -> None:
 
 
 def test_speech_is_levelled_so_its_loudest_sample_reaches_the_peak() -> None:
+    """
+    Levelling scales every sample alike, so the loudest one reaches the peak.
+    """
     samples = np.array([0.1, -0.25, 0.2], dtype=np.float32)
     levelled = SoundChannel(samples=samples, sample_rate=100).levelled(peak=PEAK)
     loudest = 0.25
@@ -87,19 +103,32 @@ def test_speech_is_levelled_so_its_loudest_sample_reaches_the_peak() -> None:
 
 
 def test_silence_is_left_as_it_is_when_levelled() -> None:
+    """
+    Silence has no loudest sample to scale by, so it is returned unchanged.
+    """
     silence = SoundChannel(samples=np.zeros(10, dtype=np.float32), sample_rate=100)
     assert silence.levelled(peak=PEAK) is silence
 
 
 def test_a_level_of_minus_twenty_decibels_is_a_tenth_of_full_scale() -> None:
+    """
+    Decibels relative to full scale convert to an amplitude by twenty times the
+    logarithm.
+    """
     assert SoundLevel(decibels=-20.0).amplitude == pytest.approx(0.1)
 
 
 def test_a_level_of_zero_decibels_is_full_scale() -> None:
+    """
+    Zero decibels is the loudest a sample holds.
+    """
     assert SoundLevel(decibels=0.0).amplitude == 1.0
 
 
 def test_a_line_at_half_pace_takes_twice_as_long_to_say() -> None:
+    """
+    A line's pace divides how long the voice takes to say it.
+    """
     voice = EvenlyPacedTextToSpeech()
     half_pace = 0.5
     at_its_pace = NarratedLine(written="one two three").spoken_by(voice=voice)
@@ -112,6 +141,10 @@ def test_a_line_at_half_pace_takes_twice_as_long_to_say() -> None:
 def test_the_kokoro_voice_says_a_line_at_its_pace_trimmed_and_levelled(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """
+    The Kokoro voice asks the model for speech at its speed times the line's pace, then
+    trims it to a breath either side and levels it to its peak.
+    """
     speech_model = types.ModuleType("kokoro_onnx")
     speech_model.Kokoro = ToneSpeechModel
     monkeypatch.setitem(sys.modules, "kokoro_onnx", speech_model)
@@ -132,9 +165,16 @@ def test_the_kokoro_voice_says_a_line_at_its_pace_trimmed_and_levelled(
 def test_a_line_said_twice_is_synthesized_once(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """
+    Speech once said is read back from the cache, so the model is asked only once.
+    """
     created = []
 
     class CountingModel(ToneSpeechModel):
+        """
+        The tone model, counting the lines it is asked to say.
+        """
+
         def create(self, text, voice, speed, lang):
             created.append(text)
             return super().create(text=text, voice=voice, speed=speed, lang=lang)
@@ -152,9 +192,16 @@ def test_a_line_said_twice_is_synthesized_once(
 def test_the_kokoro_model_is_asked_for_the_chosen_voice_and_language(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """
+    The voice and the language are passed on to the model in the model's own names.
+    """
     asked = []
 
     class AskedModel(ToneSpeechModel):
+        """
+        The tone model, noting the voice and language it is asked for.
+        """
+
         def create(self, text, voice, speed, lang):
             asked.append((voice, lang))
             return super().create(text=text, voice=voice, speed=speed, lang=lang)
@@ -168,5 +215,8 @@ def test_the_kokoro_model_is_asked_for_the_chosen_voice_and_language(
 
 
 def test_the_kokoro_model_is_given_american_english_by_its_own_name() -> None:
+    """
+    Kokoro names American English ``en-us``, the BCP 47 tag in lower case.
+    """
     voice = KokoroTextToSpeech(language=Language.AMERICAN_ENGLISH)
     assert voice.model_language == "en-us"

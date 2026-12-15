@@ -40,6 +40,10 @@ def coloured_pixels(frame: ColorImage) -> NDArray[np.uint8]:
 
 
 def test_the_table_is_drawn_centred_on_white_with_hairlines_only() -> None:
+    """
+    A table slide is held for its time and drawn in greys only, with white margins at
+    both sides.
+    """
     table = TabularDataSlide(title="On the real robot", rows=ROWS, held_for=TABLE_HOLD)
     assert isinstance(table, HeldSlide) and table.duration == TABLE_HOLD
     pixels = table.frame_at(moment=MOMENT).pixels
@@ -51,6 +55,9 @@ def test_the_table_is_drawn_centred_on_white_with_hairlines_only() -> None:
 
 
 def test_a_text_card_writes_its_heading_and_line_above_the_subtitle_band() -> None:
+    """
+    A text card writes on the stage and leaves the top and the subtitle band blank.
+    """
     card = TextCard(
         heading="The code", line="https://example.org/code", held_for=CARD_HOLD
     )
@@ -62,12 +69,18 @@ def test_a_text_card_writes_its_heading_and_line_above_the_subtitle_band() -> No
 
 
 def test_a_text_card_writes_both_its_texts() -> None:
+    """
+    The line under the heading changes the card; it is not dropped.
+    """
     both = TextCard(heading="The code", line="a line").frame_at(moment=timedelta(0))
     heading_alone = TextCard(heading="The code", line="").frame_at(moment=timedelta(0))
     assert not np.array_equal(both.pixels, heading_alone.pixels)
 
 
 def test_slides_are_drawn_on_the_page_of_their_theme_in_its_text_colour() -> None:
+    """
+    Every kind of slide takes its page and text colours from its theme.
+    """
     theme = VideoTheme.dark()
     for slide in (
         TextCard(heading="The code", line="a line", theme=theme),

@@ -70,6 +70,10 @@ def encoded(tmp_path_factory: pytest.TempPathFactory) -> VideoFile:
 def test_the_encoded_file_has_the_timeline_size_rate_and_length(
     encoded: VideoFile,
 ) -> None:
+    """
+    The file read back has the frame size, frame rate and length the timeline was
+    encoded with.
+    """
     assert encoded.resolution == FRAME_SIZE
     assert encoded.frames_per_second == pytest.approx(FRAMES_PER_SECOND)
     assert encoded.duration.total_seconds() == pytest.approx(
@@ -78,10 +82,17 @@ def test_the_encoded_file_has_the_timeline_size_rate_and_length(
 
 
 def test_the_encoded_file_stays_inside_its_size_budget(encoded: VideoFile) -> None:
+    """
+    Two-pass encoding keeps the file within the size it was given, and not empty.
+    """
     assert DataSize(magnitude=0) < encoded.size <= SIZE_BUDGET
 
 
 def test_the_frames_read_back_resemble_the_ones_written(encoded: VideoFile) -> None:
+    """
+    A frame decoded from the file shows what was drawn there, within the loss the
+    encoding allows.
+    """
     first = encoded.frame_at(moment=timedelta(0))
     assert first.pixels.shape == FRAME_SIZE.shape
     # the orange square stands at the left edge in the first frame
@@ -94,12 +105,18 @@ def test_the_frames_read_back_resemble_the_ones_written(encoded: VideoFile) -> N
 def test_a_moment_past_the_end_of_the_file_shows_its_last_frame(
     encoded: VideoFile,
 ) -> None:
+    """
+    Reading past the end holds the last frame rather than failing.
+    """
     last = timedelta(seconds=(encoded.frame_count - 1) / encoded.frames_per_second)
     past_the_end = encoded.frame_at(moment=encoded.duration + VIDEO_LENGTH)
     assert (past_the_end.pixels == encoded.frame_at(moment=last).pixels).all()
 
 
 def test_a_file_without_frames_has_nothing_to_read(tmp_path: Path) -> None:
+    """
+    A file that does not exist raises :class:`NothingToRead` when a frame is asked of it.
+    """
     with pytest.raises(NothingToRead):
         VideoFile(path=tmp_path / "missing.mp4").frame_at(moment=timedelta(0))
 
@@ -108,6 +125,10 @@ def test_a_file_without_frames_has_nothing_to_read(tmp_path: Path) -> None:
 
 
 def test_the_program_runs_quietly_with_the_arguments_given_after_its_own() -> None:
+    """
+    The command starts with the program's path and ends with the arguments given, its
+    own options in between.
+    """
     program = FfmpegEncoderProgram(path=Path("ffmpeg"))
     arguments = ["-i", "in.mkv", "out.mp4"]
     command = program.command(arguments=arguments)

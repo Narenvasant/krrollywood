@@ -1,11 +1,9 @@
 """
 A video as scenes laid end to end.
 
-A scene is the part a video plays in a timeline: any video, whether a slide, footage or
-another timeline, can be one. The timeline lays its scenes one after another, dissolving
-or cutting from each into the next, and reads the whole out as frames at one rate.
-Nothing here knows what a scene shows, so a title, a chart being drawn and a recording
-being replayed are all laid out the same way.
+Any video, whether a slide, footage or another timeline, can be a scene. The timeline
+lays its scenes one after another, dissolving or cutting from each into the next, and
+reads the whole out as frames at one rate, whatever each scene shows.
 """
 
 from __future__ import annotations

@@ -40,11 +40,18 @@ NARRATION_BIT_RATE = BitRate(amount_per_second=DataSize(magnitude=48_000))
 def test_a_track_takes_its_stream_from_its_own_input(
     track: Track, stream_kind: str
 ) -> None:
+    """
+    Each kind of track maps the first stream of its kind from the input it was read
+    from.
+    """
     options = track.options(input_index=INPUT_INDEX)
     assert options[:2] == ["-map", f"{INPUT_INDEX}:{stream_kind}:0"]
 
 
 def test_the_narration_is_encoded_at_its_bit_rate() -> None:
+    """
+    The narration track asks the encoder for the bit rate it was given.
+    """
     options = NarrationTrack(path=TRACK_FILE, bit_rate=NARRATION_BIT_RATE).options(
         input_index=INPUT_INDEX
     )
@@ -54,6 +61,9 @@ def test_the_narration_is_encoded_at_its_bit_rate() -> None:
 
 
 def test_a_track_is_labelled_with_its_language() -> None:
+    """
+    A track is tagged with its language's ISO 639-2 code, the form mp4 players read.
+    """
     options = SubtitleTrack(
         path=TRACK_FILE, language=Language.AMERICAN_ENGLISH
     ).options(input_index=INPUT_INDEX)
@@ -63,6 +73,10 @@ def test_a_track_is_labelled_with_its_language() -> None:
 def test_the_sound_takes_the_narration_over_the_video_and_the_subtitle_allowance() -> (
     None
 ):
+    """
+    The sound's share of a size budget is the narration's bit rate over the video's
+    length plus the room kept for subtitles.
+    """
     multiplexer = MediaMultiplexer(
         ffmpeg=FfmpegEncoderProgram(path=Path("ffmpeg")),
         audio_bit_rate=BitRate(amount_per_second=DataSize(magnitude=8_000)),
@@ -79,6 +93,10 @@ def test_the_sound_takes_the_narration_over_the_video_and_the_subtitle_allowance
 def test_the_subtitles_are_joined_only_when_given(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """
+    A subtitle file becomes a track when it is given, and no subtitle track is asked
+    for otherwise.
+    """
     commands = []
     monkeypatch.setattr(
         subprocess, "run", lambda command, check: commands.append(command)
@@ -106,6 +124,10 @@ def test_the_subtitles_are_joined_only_when_given(
 def test_the_tracks_are_joined_by_the_multiplexer_program(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """
+    Joining runs the encoder program once, with the video and the soundtrack as its
+    inputs and the joined file as its output.
+    """
     commands = []
     monkeypatch.setattr(
         subprocess, "run", lambda command, check: commands.append(command)

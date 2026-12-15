@@ -95,6 +95,14 @@ class ToneSpeechModel:
     def create(
         self, *, text: str, voice: str, speed: float, lang: str
     ) -> tuple[NDArray[np.float32], int]:
+        """
+        :param text: What to say.
+        :param voice: Which voice says it, ignored.
+        :param speed: How fast, one being the tone model's own pace.
+        :param lang: The language, ignored.
+        :return: The tone and its sample rate, as :meth:`kokoro_onnx.Kokoro.create` returns
+            speech.
+        """
         words = len(text.split())
         tone = np.full(
             int(self.time_per_word.total_seconds() * words / speed * self.sample_rate),

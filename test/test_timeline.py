@@ -52,6 +52,9 @@ def first_grey(frame: ColorImage) -> int:
 
 
 def test_a_still_shows_the_same_frame_for_its_whole_duration() -> None:
+    """
+    A still lasts as long as it is held and shows its picture throughout.
+    """
     held = seconds(1.5)
     still = SingleFrameSlide(picture=flat(200), held_for=held)
     assert still.duration == held
@@ -60,6 +63,9 @@ def test_a_still_shows_the_same_frame_for_its_whole_duration() -> None:
 
 
 def test_a_scene_refuses_a_moment_outside_its_video() -> None:
+    """
+    Asking a scene for the moment it ends raises :class:`MomentOutsideScene`.
+    """
     held = seconds(1)
     scene = TimelineScene(role_taker=SingleFrameSlide(picture=flat(0), held_for=held))
     with pytest.raises(MomentOutsideScene):
@@ -67,6 +73,9 @@ def test_a_scene_refuses_a_moment_outside_its_video() -> None:
 
 
 def test_a_scene_shows_what_its_video_shows() -> None:
+    """
+    A scene plays its video unchanged and lasts as long.
+    """
     scene = TimelineScene(
         role_taker=SingleFrameSlide(picture=flat(200), held_for=seconds(1))
     )
@@ -75,6 +84,9 @@ def test_a_scene_shows_what_its_video_shows() -> None:
 
 
 def test_progress_through_a_scene_is_the_moment_over_the_duration() -> None:
+    """
+    Progress through a scene is the share of it played.
+    """
     scene = TimelineScene(
         role_taker=SingleFrameSlide(picture=flat(0), held_for=seconds(4))
     )
@@ -85,6 +97,10 @@ def test_progress_through_a_scene_is_the_moment_over_the_duration() -> None:
 
 
 def test_the_timeline_lays_scenes_end_to_end_without_a_dissolve() -> None:
+    """
+    Without a dissolve, the timeline is as long as its scenes together and each frame
+    shows the scene of its moment.
+    """
     first_hold, second_hold = seconds(0.5), seconds(0.25)
     timeline = VideoTimeline(
         scenes=[
@@ -103,6 +119,10 @@ def test_the_timeline_lays_scenes_end_to_end_without_a_dissolve() -> None:
 
 
 def test_a_dissolve_blends_the_end_of_one_scene_into_the_start_of_the_next() -> None:
+    """
+    A dissolve overlaps two scenes, shortening the timeline, and its frames climb from
+    the first scene's grey towards the second's.
+    """
     hold, dissolve = seconds(1), seconds(0.5)
     first_grey_level, second_grey_level = 0, 100
     timeline = VideoTimeline(
@@ -130,6 +150,9 @@ def test_a_dissolve_blends_the_end_of_one_scene_into_the_start_of_the_next() -> 
 
 
 def test_the_timeline_rejects_scenes_of_different_sizes() -> None:
+    """
+    Reading out frames of different sizes raises :class:`FramesOfDifferentSizes`.
+    """
     wider = Resolution(width=FRAME_SIZE.width + 1, height=FRAME_SIZE.height)
     hold = seconds(0.25)
     timeline = VideoTimeline(
@@ -146,6 +169,9 @@ def test_the_timeline_rejects_scenes_of_different_sizes() -> None:
 
 
 def test_a_timeline_plays_as_one_scene_of_a_longer_timeline() -> None:
+    """
+    A timeline nested as a scene plays its own scenes in order inside the longer one.
+    """
     hold, greys = seconds(0.5), (10, 20, 30)
     chapter = VideoTimeline(
         scenes=[
@@ -178,18 +204,27 @@ def test_a_timeline_plays_as_one_scene_of_a_longer_timeline() -> None:
 
 @pytest.mark.parametrize("elapsed, expected", [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)])
 def test_a_fade_keeps_its_ends_and_its_middle(elapsed: float, expected: float) -> None:
+    """
+    A fade's weight is zero at its start, one half at its middle and one at its end.
+    """
     assert FrameFade(duration=seconds(1)).weight_at(
         elapsed=seconds(elapsed)
     ) == pytest.approx(expected)
 
 
 def test_a_fade_starts_and_ends_slowly() -> None:
+    """
+    A fade eases in and out, changing least near its ends.
+    """
     fade = FrameFade(duration=seconds(1))
     assert fade.weight_at(elapsed=seconds(0.1)) < 0.1
     assert fade.weight_at(elapsed=seconds(0.9)) > 0.9
 
 
 def test_a_fade_stays_at_its_ends_beyond_its_duration() -> None:
+    """
+    Before its start a fade's weight is zero and after its end one.
+    """
     fade = FrameFade(duration=seconds(1))
     assert fade.weight_at(elapsed=seconds(-1)) == 0.0
     assert fade.weight_at(elapsed=seconds(2)) == 1.0
@@ -199,6 +234,10 @@ def test_a_fade_stays_at_its_ends_beyond_its_duration() -> None:
 
 
 def test_a_scene_that_cuts_in_takes_no_dissolve_from_the_scene_before() -> None:
+    """
+    A scene that cuts in starts right where the scene before it ends, while the scenes
+    after it still dissolve.
+    """
     hold, dissolve = seconds(1), seconds(0.5)
     greys = (10, 20, 30)
     timeline = VideoTimeline(
@@ -231,6 +270,9 @@ def test_a_scene_that_cuts_in_takes_no_dissolve_from_the_scene_before() -> None:
 
 
 def test_every_overlay_is_drawn_over_each_frame_at_that_moment_of_the_video() -> None:
+    """
+    Overlays are drawn over every frame and told the moment of the whole video.
+    """
     hold, grey = seconds(2), 100
     timeline = VideoTimeline(
         scenes=[
@@ -252,6 +294,9 @@ def test_every_overlay_is_drawn_over_each_frame_at_that_moment_of_the_video() ->
 
 
 def test_a_timeline_without_overlays_shows_its_scenes_alone() -> None:
+    """
+    With no overlays, a frame is the scene's frame as it is.
+    """
     grey = 100
     timeline = VideoTimeline(
         scenes=[

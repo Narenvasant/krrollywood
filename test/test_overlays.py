@@ -24,6 +24,10 @@ RUNS_FOR = timedelta(seconds=4)
 def test_the_progress_bar_fills_the_top_of_the_frame_as_far_as_the_video_has_played(
     played_seconds: float,
 ) -> None:
+    """
+    The bar's accent part is as long as the share of the video played, the rest of the
+    bar is the panel colour, and the page below is untouched.
+    """
     theme = VideoTheme.dark()
     bar = ProgressBar(theme=theme)
     drawn = bar.drawn_over(
@@ -42,6 +46,9 @@ def test_the_progress_bar_fills_the_top_of_the_frame_as_far_as_the_video_has_pla
 
 
 def test_the_progress_bar_runs_on_across_the_scenes_of_a_timeline() -> None:
+    """
+    Drawn by a timeline, the bar measures the whole video, not the scene it is in.
+    """
     theme = VideoTheme.dark()
     page = theme.blank_page(resolution=FRAME_SIZE)
     hold = timedelta(seconds=2)

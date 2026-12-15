@@ -2,9 +2,8 @@
 What is said over the video, and when.
 
 A line of narration belongs to the scene it starts with and may run on into the scenes
-that follow, as long as the next line has not started by then. A slide grows to hold its
-line; a close-up keeps the length of what it shows, so a line that does not fit one is
-refused rather than talked over.
+that follow until the next line starts. A slide grows to hold its line; a close-up keeps
+its length, so a line that does not fit one is refused rather than talked over.
 """
 
 from __future__ import annotations

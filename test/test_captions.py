@@ -101,6 +101,10 @@ def band_rows(frame: ColorImage) -> slice:
 def test_a_subtitled_timeline_draws_the_cue_of_the_moment_into_the_band_and_nothing_else() -> (
     None
 ):
+    """
+    Captions change only the band of the frames their cue is shown in; the timeline's
+    length and every other pixel stay as they were.
+    """
     timeline = still_timeline(SMALL)
     subtitled = Subtitled(scenes=timeline.scenes, style=timeline.style, cues=[CAPTION])
     assert subtitled.duration == timeline.duration
@@ -114,6 +118,10 @@ def test_a_subtitled_timeline_draws_the_cue_of_the_moment_into_the_band_and_noth
 
 
 def test_burned_in_subtitles_show_a_whole_clause_on_two_rows_of_the_band() -> None:
+    """
+    The burned-in room shows more of a line at once than a player's, and its rows hang
+    from one baseline whether one or two are written.
+    """
     text = (
         "Which objects moved is answered from the motion events and their tracked "
         "objects; which of them the robot moved, from the agent-interaction events "
@@ -148,6 +156,10 @@ def test_burned_in_subtitles_show_a_whole_clause_on_two_rows_of_the_band() -> No
 
 
 def test_subtitles_are_written_over_a_timeline_that_keeps_its_overlays() -> None:
+    """
+    Captioning a narrated timeline keeps its overlays and draws them under the caption
+    style asked for.
+    """
     narrated = narrated_saying("hello there", 1.0, 1.0, overlays=[ProgressStamp()])
     subtitled = Subtitled.over(narrated=narrated, captions=BoxedCaption())
     assert subtitled.style.overlays == narrated.style.overlays
@@ -160,6 +172,10 @@ def test_subtitles_are_written_over_a_timeline_that_keeps_its_overlays() -> None
 
 
 def test_over_footage_the_caption_is_white_on_a_band_shaded_towards_black() -> None:
+    """
+    Where footage fills the band, the caption is written in white on a shade that
+    darkens towards the bottom, and the footage above stays untouched.
+    """
     footage_grey = 120
     subtitled = Subtitled(
         scenes=still_timeline(SMALL, footage_grey).scenes,
@@ -177,6 +193,10 @@ def test_over_footage_the_caption_is_white_on_a_band_shaded_towards_black() -> N
 def test_a_boxed_caption_is_written_light_on_a_shaded_box_over_the_bottom_of_the_picture() -> (
     None
 ):
+    """
+    A boxed caption shades only a box in the lower half, clear of the edges, and writes
+    in the footage text colour on it.
+    """
     resolution = Resolution(width=640, height=360)
     style = BoxedCaption()
     subtitled = Subtitled(
@@ -203,6 +223,10 @@ def test_a_boxed_caption_is_written_light_on_a_shaded_box_over_the_bottom_of_the
 def test_a_band_caption_on_the_page_of_its_theme_is_written_in_its_text_colour() -> (
     None
 ):
+    """
+    On the theme's own page the band is not shaded, and the caption takes the theme's
+    text colour rather than the footage's white.
+    """
     theme = VideoTheme.dark()
     subtitled = Subtitled(
         scenes=[

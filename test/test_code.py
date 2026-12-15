@@ -30,6 +30,10 @@ def ink_colors(frame: ColorImage) -> set:
 def test_a_line_of_code_comes_apart_into_calls_classes_names_strings_and_numbers() -> (
     None
 ):
+    """
+    Lexing a query sorts its pieces into the kinds they are coloured by, and the pieces
+    join back into the line.
+    """
     pieces = CodeLine(text=QUERY).pieces
     kinds = {piece.text: piece.token for piece in pieces}
     assert kinds["an"] is Token.CALL and kinds["where"] is Token.CALL
@@ -41,6 +45,9 @@ def test_a_line_of_code_comes_apart_into_calls_classes_names_strings_and_numbers
 
 
 def test_keywords_and_comments_are_pieces_of_their_own() -> None:
+    """
+    Words of the language, and a trailing comment, are each coloured as their kind.
+    """
     kinds = {
         piece.text: piece.token
         for piece in CodeLine(text="for event in events:  # every event").pieces
@@ -50,6 +57,9 @@ def test_keywords_and_comments_are_pieces_of_their_own() -> None:
 
 
 def test_a_formatted_string_is_coloured_as_a_string_around_its_names() -> None:
+    """
+    The names inside an f-string's braces keep the colour of names.
+    """
     kinds = {piece.text: piece.token for piece in CodeLine(text='f"{name}!"').pieces}
     assert kinds['f"{'] is Token.STRING and kinds['}!"'] is Token.STRING
     assert kinds["name"] is Token.NAME
@@ -58,6 +68,10 @@ def test_a_formatted_string_is_coloured_as_a_string_around_its_names() -> None:
 def test_the_changed_spans_of_a_line_are_the_pieces_that_differ_from_the_earlier_line() -> (
     None
 ):
+    """
+    Comparing two versions of a line finds the pieces a reader would see change; an
+    unchanged line has none and a new line changes whole.
+    """
     before = CodeLine(text="    contains(tick.events, motion := a(MotionEvent)()),")
     after = CodeLine(text="    contains(tick.events, pickup := a(PickUpEvent)()),")
     spans = after.changed_spans(earlier=before)
@@ -75,6 +89,10 @@ def test_the_changed_spans_of_a_line_are_the_pieces_that_differ_from_the_earlier
 def test_coloured_code_is_as_wide_as_the_same_line_in_one_colour_and_carries_its_colours() -> (
     None
 ):
+    """
+    Colouring piece by piece does not move the letters, and each kind of piece shows
+    in its own colour.
+    """
     line = CodeLine(text='a(MotionEvent)("x")')
     code = CodeTypesetting(size=CODE_SIZE)
     assert code.text_width(text=line.text) == Typesetting(
@@ -89,6 +107,9 @@ def test_coloured_code_is_as_wide_as_the_same_line_in_one_colour_and_carries_its
 def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_else_is() -> (
     None
 ):
+    """
+    The marker colour appears only when a stretch of the line is marked.
+    """
     line = CodeLine(text="pickup := a(PickUpEvent)()")
     code = CodeTypesetting(size=CODE_SIZE)
     marker = tuple(code.theme.marker.to_red_green_blue_bytes())
@@ -105,6 +126,9 @@ def test_a_marked_stretch_of_code_is_filled_behind_in_the_marker_and_nothing_els
 
 
 def test_code_is_coloured_in_the_colours_of_its_theme() -> None:
+    """
+    The syntax colours come from the theme the code is written in, not from another.
+    """
     dark = CodeTypesetting(size=CODE_SIZE, theme=VideoTheme.dark())
     neutral = CodeTypesetting(size=CODE_SIZE)
     line = CodeLine(text='Tick(name="pick")')

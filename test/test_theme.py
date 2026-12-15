@@ -16,6 +16,9 @@ TEXT_SIZE = 24
 
 
 def test_a_theme_fills_a_page_with_its_page_colour() -> None:
+    """
+    A blank page has the resolution asked for and is the theme's page colour all over.
+    """
     theme = VideoTheme.dark()
     page = theme.blank_page(resolution=FRAME_SIZE)
     assert Resolution.from_image(image=page) == FRAME_SIZE
@@ -23,6 +26,9 @@ def test_a_theme_fills_a_page_with_its_page_colour() -> None:
 
 
 def test_text_set_in_a_theme_is_written_in_its_text_colour_and_typeface() -> None:
+    """
+    Typesetting from a theme uses its typeface and writes in its text colour.
+    """
     theme = VideoTheme.dark()
     lettering = theme.typesetting(size=TEXT_SIZE, face=FontFace.BOLD)
     assert lettering.typeface == theme.typeface
@@ -36,12 +42,18 @@ def test_text_set_in_a_theme_is_written_in_its_text_colour_and_typeface() -> Non
 
 
 def test_the_neutral_theme_is_dark_on_light_and_the_dark_theme_light_on_dark() -> None:
+    """
+    The neutral theme writes dark text on a light page; the dark theme the reverse.
+    """
     neutral, dark = VideoTheme.neutral(), VideoTheme.dark()
     assert sum(neutral.page.to_red_green_blue()) > sum(neutral.text.to_red_green_blue())
     assert sum(dark.page.to_red_green_blue()) < sum(dark.text.to_red_green_blue())
 
 
 def test_footage_colours_do_not_depend_on_the_theme() -> None:
+    """
+    Badges and captions over footage look alike in every theme.
+    """
     neutral, dark = VideoTheme.neutral(), VideoTheme.dark()
     assert neutral.footage_text == dark.footage_text
     assert neutral.footage_badge == dark.footage_badge
