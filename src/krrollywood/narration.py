@@ -37,12 +37,12 @@ class NarratedLine:
     The line as the subtitles show it.
     """
 
-    spoken: str = ""
+    spoken: str | None = None
     """
     The line as the voice says it, where that differs from how it is written; numbers
     are said the way people say them.
 
-    Empty when the two agree.
+    ``None`` when the two agree.
     """
 
     pace: float = 1.0
@@ -56,7 +56,7 @@ class NarratedLine:
         """
         What the voice is given to say.
         """
-        return self.spoken or self.written
+        return self.written if self.spoken is None else self.spoken
 
     def spoken_by(self, *, voice: TextToSpeech) -> SoundChannel:
         """

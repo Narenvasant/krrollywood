@@ -134,7 +134,7 @@ Any subclass of `speech.TextToSpeech`, which says a line with `speaks(text, pace
 can narrate instead. A storyboard with no lines makes a silent video, and then no
 speech model is needed.
 
-`NarratedLine(written, spoken=...)` is subtitled as written and said as spoken, for when the
+`NarratedLine(written=..., spoken=...)` is subtitled as written and said as spoken, for when the
 two differ (for example numbers). `NarratedLine(..., pace=0.9)` says a line slower than the
 voice's own speed, for one the viewer needs time to follow. To time steps of a scene
 to the narration, measure the lines with `NarratedLine.start_times`. `Narration.report()` prints when each line
