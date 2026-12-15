@@ -1,0 +1,23 @@
+# Checks the code against krrood's rules and runs the tests on every push and pull
+# request, on the newest dependencies pyproject.toml allows.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install the package and its test dependencies
+        run: uv sync --extra dev
+      - name: Check the code against the rules that have a checker
+        run: uv run krrood check --all-lines $(git ls-files '*.py')
+      - name: Run the tests
+        run: uv run pytest test
