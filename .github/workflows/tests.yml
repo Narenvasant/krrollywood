@@ -1,4 +1,5 @@
-# Runs the tests on every push and pull request, on the dependencies uv.lock pins.
+# Checks the code against krrood's rules and runs the tests on every push and pull
+# request, on the dependencies uv.lock pins.
 name: Tests
 
 on:
@@ -16,5 +17,7 @@ jobs:
           python-version: "3.12"
       - name: Install the package and its test dependencies
         run: uv sync --locked --extra dev
+      - name: Check the code against the rules that have a checker
+        run: uv run krrood check --all-lines $(git ls-files '*.py')
       - name: Run the tests
         run: uv run pytest test

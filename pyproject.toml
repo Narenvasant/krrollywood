@@ -36,6 +36,7 @@ narrator = [
     "kokoro-onnx>=0.6",  # the Kokoro speech model, run locally
 ]
 dev = [
+    "krrood-development-tools",  # krrood check, the rules the code is held to
     "pytest>=7.0.0,<8.0.0",
 ]
 
