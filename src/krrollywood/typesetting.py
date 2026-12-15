@@ -95,7 +95,7 @@ class Anchor(StrEnum):
         return self.value[1] == "m"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Typesetting:
     """
     How a line of text is written on a frame.
@@ -130,6 +130,7 @@ class Typesetting:
 
     def written(
         self,
+        *,
         frame: Frame,
         text: str,
         at: Point2,
@@ -144,7 +145,7 @@ class Typesetting:
         """
         picture = Image.fromarray(frame.pixels)
         drawing = ImageDraw.Draw(picture)
-        font = self.typeface.font(self.face, self.size)
+        font = self.typeface.font(face=self.face, size=self.size)
         position = (float(at.x), float(at.y))
         anchor_value = anchor.value
         if "\n" in text:
@@ -169,16 +170,16 @@ class Typesetting:
             align="center" if anchor.is_horizontally_centred else "left",
             spacing=self.row_spacing,
         )
-        return Frame(np.array(picture))
+        return Frame(pixels=np.array(picture))
 
-    def width_of(self, text: str) -> float:
+    def width_of(self, *, text: str) -> float:
         """
         :param text: One line.
         :return: How many pixels wide it is set.
         """
-        return self.typeface.font(self.face, self.size).getlength(text)
+        return self.typeface.font(face=self.face, size=self.size).getlength(text)
 
-    def wrapped(self, text: str, width: float) -> str:
+    def wrapped(self, *, text: str, width: float) -> str:
         """
         :param text: What to break.
         :param width: The widest a line may be, in pixels.
@@ -188,7 +189,7 @@ class Typesetting:
         line = ""
         for word in text.split():
             candidate = word if not line else f"{line} {word}"
-            if self.width_of(candidate) <= width or not line:
+            if self.width_of(text=candidate) <= width or not line:
                 line = candidate
             else:
                 lines.append(line)

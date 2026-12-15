@@ -22,7 +22,7 @@ from krrollywood.video import Video
 # %% the frame filled with footage
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class InsetStill:
     """
     A picture the inset shows before it runs, such as what a camera saw at one moment
@@ -40,7 +40,7 @@ class InsetStill:
     """
 
 
-@dataclass
+@dataclass(kw_only=True)
 class FootagePlayback(Video):
     """
     A stretch of a run filling the whole frame, played faster than recorded with the
@@ -101,44 +101,51 @@ class FootagePlayback(Video):
         Where the inset lies: the bottom right corner of the footage, above the band the
         captions are read on.
         """
-        sample = self.inset.frame_at(timedelta(0))
+        sample = self.inset.frame_at(into=timedelta(0))
         sample_height, sample_width = sample.pixels.shape[:2]
         height = self.inset_width * sample_height / sample_width
         return Frame.box(
-            self.resolution.width - self.resolution.margin - self.inset_width,
-            self.resolution.stage_height - self.resolution.margin / 2 - height,
-            self.inset_width,
-            height,
+            left=self.resolution.width - self.resolution.margin - self.inset_width,
+            top=self.resolution.stage_height - self.resolution.margin / 2 - height,
+            width=self.inset_width,
+            height=height,
         )
 
-    def inset_picture_at(self, moment: timedelta) -> Frame:
+    def inset_picture_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment of the footage played back.
         :return: What the inset shows then: what it holds first, else the second view.
         """
         if self.inset_still is not None and moment < self.inset_still.shown_for:
             return self.inset_still.picture
-        return self.inset.frame_at(moment * self.speed)
+        return self.inset.frame_at(into=moment * self.speed)
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment of the footage played back, from its start.
         :return: The footage then, with the inset in its corner and the speed badged.
         """
-        frame = self.resolution.blank(0).pasted(
-            self.full_view.frame_at(moment * self.speed), self.resolution.whole
+        frame = self.resolution.blank(grey=0).pasted(
+            picture=self.full_view.frame_at(into=moment * self.speed),
+            into=self.resolution.whole,
         )
         if self.inset is not None:
             panel = self.inset_panel
-            frame = frame.filled(panel.bloat(3, 3), self.theme.footage_text)
-            frame = frame.pasted(self.inset_picture_at(moment), panel)
+            frame = frame.filled(
+                around=panel.bloat(3, 3), color=self.theme.footage_text
+            )
+            frame = frame.pasted(
+                picture=self.inset_picture_at(moment=moment), into=panel
+            )
         # footage at its own pace carries no badge
         if self.speed == 1.0:
             return frame
-        return FootageFrame(role_taker=frame, theme=self.theme).speed_badged(self.speed)
+        return FootageFrame(role_taker=frame, theme=self.theme).speed_badged(
+            speed=self.speed
+        )
 
 
-@dataclass
+@dataclass(kw_only=True)
 class TitleOverFootage(Video):
     """
     A title over footage, the footage shaded so the title is what is read; the title
@@ -170,7 +177,7 @@ class TitleOverFootage(Video):
     How long the title takes to fade out.
     """
 
-    shade: Shade = EvenShade(0.55)
+    shade: Shade = EvenShade(darkness=0.55)
     """
     What the footage is shaded with under the title.
     """
@@ -208,46 +215,51 @@ class TitleOverFootage(Video):
         """
         return self.footage.duration
 
-    def title_at(self, moment: timedelta) -> float:
+    def title_at(self, *, moment: timedelta) -> float:
         """
         :param moment: A moment from the start.
         :return: How far the title is up then, from zero to one.
         """
-        return 1.0 - FrameFade(self.fade).weight_at(moment - self.title_for)
+        return 1.0 - FrameFade(duration=self.fade).weight_at(
+            elapsed=moment - self.title_for
+        )
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment from the start.
         :return: The footage then, with the title over it while it stands.
         """
-        frame = self.footage.frame_at(moment)
-        weight = self.title_at(moment)
+        frame = self.footage.frame_at(moment=moment)
+        weight = self.title_at(moment=moment)
         if weight <= 0.0:
             return frame
         resolution = frame.resolution
-        shaded = self.shade.over(frame, resolution.whole)
+        shaded = self.shade.over(frame=frame, area=resolution.whole)
         heading = Typesetting(
             size=TextSize.CLAIM, face=FontFace.BOLD, color=self.theme.footage_text
         )
         text = heading.wrapped(
-            self.title,
-            resolution.width - 2 * resolution.margin - self.title_width_reduction,
+            text=self.title,
+            width=resolution.width - 2 * resolution.margin - self.title_width_reduction,
         )
         rows = text.count("\n") + 1
         middle = resolution.stage_height / 2 - self.title_raise
         centre = resolution.width / 2
         written = heading.written(
-            shaded, text, Point2(centre, middle), Anchor.CENTRE_MIDDLE
+            frame=shaded,
+            text=text,
+            at=Point2(centre, middle),
+            anchor=Anchor.CENTRE_MIDDLE,
         )
         written = Typesetting(
             size=TextSize.BODY, color=self.theme.footage_text
         ).written(
-            written,
-            self.line,
-            Point2(
+            frame=written,
+            text=self.line,
+            at=Point2(
                 centre,
                 middle + rows * TextSize.CLAIM * self.row_height_share + self.line_drop,
             ),
-            Anchor.CENTRE_MIDDLE,
+            anchor=Anchor.CENTRE_MIDDLE,
         )
-        return frame.blended(written, weight)
+        return frame.blended(other=written, weight=weight)

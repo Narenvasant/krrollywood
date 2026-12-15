@@ -70,7 +70,7 @@ class Token(StrEnum):
     """
 
     @classmethod
-    def of(cls, kind: _TokenType, text: str, following: str) -> Token:
+    def of(cls, *, kind: _TokenType, text: str, following: str) -> Token:
         """
         :param kind: What the lexer took a piece of a line for.
         :param text: The piece.
@@ -93,7 +93,7 @@ class Token(StrEnum):
         return cls.CALL if following.startswith("(") else cls.NAME
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class LineSpan:
     """
     A stretch of a line.
@@ -110,7 +110,7 @@ class LineSpan:
     """
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class CodePiece:
     """
     One piece of a line of code with the kind it is coloured by.
@@ -127,7 +127,7 @@ class CodePiece:
     """
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class CodeLine:
     """
     One line of Python.
@@ -159,14 +159,14 @@ class CodeLine:
             following = next(
                 (later for _, later in lexed[index + 1 :] if not later.isspace()), ""
             )
-            token = Token.of(kind, text, following)
+            token = Token.of(kind=kind, text=text, following=following)
             if pieces and pieces[-1].token is token:
-                pieces[-1] = CodePiece(pieces[-1].text + text, token)
+                pieces[-1] = CodePiece(text=pieces[-1].text + text, token=token)
             else:
-                pieces.append(CodePiece(text, token))
+                pieces.append(CodePiece(text=text, token=token))
         return pieces
 
-    def changed_spans(self, earlier: CodeLine) -> list[LineSpan]:
+    def changed_spans(self, *, earlier: CodeLine) -> list[LineSpan]:
         """
         :param earlier: The line before this one.
         :return: The stretches of this line that differ from the earlier one: what a
@@ -178,7 +178,7 @@ class CodeLine:
         for text in after:
             starts.append(starts[-1] + len(text))
         return [
-            LineSpan(starts[first], starts[after_last])
+            LineSpan(first=starts[first], after_last=starts[after_last])
             for tag, _, _, first, after_last in SequenceMatcher(
                 a=before, b=after, autojunk=False
             ).get_opcodes()
@@ -186,7 +186,7 @@ class CodeLine:
         ]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class CodeTypesetting:
     """
     How a line of Python is written on a frame: in the mono face, coloured piece by
@@ -209,9 +209,9 @@ class CodeTypesetting:
         """
         The mono face at this size, in the theme's text colour.
         """
-        return self.theme.typesetting(self.size, FontFace.MONO)
+        return self.theme.typesetting(size=self.size, face=FontFace.MONO)
 
-    def color_of(self, token: Token) -> Color:
+    def color_of(self, *, token: Token) -> Color:
         """
         :param token: A kind of piece.
         :return: What pieces of that kind are written in.
@@ -229,6 +229,7 @@ class CodeTypesetting:
 
     def written(
         self,
+        *,
         frame: Frame,
         line: CodeLine,
         at: Point2,
@@ -243,31 +244,37 @@ class CodeTypesetting:
         """
         x, y = float(at.x), float(at.y)
         for span in marked:
-            left = x + self.width_of(line.text[: span.first])
-            right = x + self.width_of(line.text[: span.after_last])
+            left = x + self.width_of(text=line.text[: span.first])
+            right = x + self.width_of(text=line.text[: span.after_last])
             frame = frame.filled(
-                Frame.box(
-                    left - 3, y - self.size * 0.62, right - left + 6, self.size * 1.24
+                around=Frame.box(
+                    left=left - 3,
+                    top=y - self.size * 0.62,
+                    width=right - left + 6,
+                    height=self.size * 1.24,
                 ),
-                self.theme.marker,
+                color=self.theme.marker,
             )
         for piece in line.pieces:
             if not piece.text.isspace():
                 coloured = Typesetting(
                     size=self.size,
                     face=FontFace.MONO,
-                    color=self.color_of(piece.token),
+                    color=self.color_of(token=piece.token),
                     typeface=self.theme.typeface,
                 )
                 frame = coloured.written(
-                    frame, piece.text, Point2(x, y), Anchor.LEFT_MIDDLE
+                    frame=frame,
+                    text=piece.text,
+                    at=Point2(x, y),
+                    anchor=Anchor.LEFT_MIDDLE,
                 )
-            x += self.face.width_of(piece.text)
+            x += self.face.width_of(text=piece.text)
         return frame
 
-    def width_of(self, text: str) -> float:
+    def width_of(self, *, text: str) -> float:
         """
         :param text: A stretch of one line.
         :return: How many pixels wide it is set.
         """
-        return self.face.width_of(text)
+        return self.face.width_of(text=text)

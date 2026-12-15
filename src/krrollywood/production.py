@@ -40,7 +40,7 @@ class Subtitling(StrEnum):
     """
 
 
-@dataclass
+@dataclass(kw_only=True)
 class VideoProduction:
     """
     Makes a narrated, subtitled mp4 from a storyboard.
@@ -98,16 +98,20 @@ class VideoProduction:
         :return: The timeline with its narration.
         :raises NarrationOverrun: If a line runs into the next or past the end.
         """
-        self.storyboard.fitted_to(self.voice)
-        timeline = VideoTimeline(self.storyboard.scenes, self.timeline_style)
+        self.storyboard.fitted_to(voice=self.voice)
+        timeline = VideoTimeline(
+            scenes=self.storyboard.scenes, style=self.timeline_style
+        )
         narrated = NarratedTimeline(
             role_taker=timeline,
-            narration=self.storyboard.narrated_by(self.voice, self.timeline_style),
+            narration=self.storyboard.narrated_by(
+                voice=self.voice, style=self.timeline_style
+            ),
         )
         narrated.check()
         return narrated
 
-    def picture_of(self, narrated: NarratedTimeline) -> VideoTimeline:
+    def picture_of(self, *, narrated: NarratedTimeline) -> VideoTimeline:
         """
         :param narrated: The narrated timeline.
         :return: What is encoded as the picture: the timeline with its subtitles drawn
@@ -115,26 +119,26 @@ class VideoProduction:
         """
         if self.subtitling is not Subtitling.BURNED_IN:
             return narrated.role_taker
-        return Subtitled.over(narrated, captions=self.captions)
+        return Subtitled.over(narrated=narrated, captions=self.captions)
 
-    def size_allowed_for(self, duration: timedelta) -> DataSize:
+    def size_allowed_for(self, *, duration: timedelta) -> DataSize:
         """
         :param duration: How long the video plays.
         :return: The most the whole file may take: the picture bit rate over that long.
         """
         return self.picture_bit_rate.accumulated_amount(duration=duration)
 
-    def picture_budget_for(self, duration: timedelta) -> DataSize:
+    def picture_budget_for(self, *, duration: timedelta) -> DataSize:
         """
         :param duration: How long the video plays.
         :return: What the picture may take: the size the file is allowed, leaving room
             for the sound.
         """
-        return self.size_allowed_for(duration) - self.multiplexer.size_of_sound(
-            duration
-        )
+        return self.size_allowed_for(
+            duration=duration
+        ) - self.multiplexer.size_of_sound(duration=duration)
 
-    def written_to(self, path: Path) -> VideoFile:
+    def written_to(self, *, path: Path) -> VideoFile:
         """
         Render and encode the video.
 
@@ -149,19 +153,21 @@ class VideoProduction:
             duration.total_seconds(),
             len(narrated.scenes),
         )
-        picture = self.picture_of(narrated)
+        picture = self.picture_of(narrated=narrated)
         silent = self.encoder.encode(
-            picture,
-            path.with_name(path.stem + "_silent.mp4"),
-            self.picture_budget_for(duration),
+            timeline=picture,
+            path=path.with_name(path.stem + "_silent.mp4"),
+            size_budget=self.picture_budget_for(duration=duration),
         )
-        soundtrack = narrated.soundtrack().written_to(path.with_suffix(".wav"))
+        soundtrack = narrated.soundtrack().written_to(path=path.with_suffix(".wav"))
         subtitles = (
-            narrated.narration.written_to(path.with_suffix(".srt"))
+            narrated.narration.written_to(path=path.with_suffix(".srt"))
             if self.subtitling is Subtitling.SOFT
             else None
         )
-        video = self.multiplexer.joined(silent, soundtrack, path, subtitles=subtitles)
+        video = self.multiplexer.joined(
+            video=silent, soundtrack=soundtrack, path=path, subtitles=subtitles
+        )
         silent.path.unlink()
         soundtrack.unlink()
         logger.info(

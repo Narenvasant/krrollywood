@@ -20,7 +20,7 @@ from krrollywood.video import Video
 # %% a slide
 
 
-@dataclass
+@dataclass(kw_only=True)
 class HeldSlide(Video, ABC):
     """
     A video that lasts as long as it is held, rather than as long as what it shows, so
@@ -40,7 +40,7 @@ class HeldSlide(Video, ABC):
         return self.held_for
 
 
-@dataclass
+@dataclass(kw_only=True)
 class SingleFrameSlide(HeldSlide):
     """
     One picture held for a while.
@@ -51,7 +51,7 @@ class SingleFrameSlide(HeldSlide):
     The picture.
     """
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment of the slide, from its start.
         :return: The picture, the same at every moment.
@@ -62,7 +62,7 @@ class SingleFrameSlide(HeldSlide):
 # %% a table of data
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class TabularDataRow:
     """
     One row of a table: its name and its value.
@@ -79,7 +79,7 @@ class TabularDataRow:
     """
 
 
-@dataclass
+@dataclass(kw_only=True)
 class TabularDataSlide(HeldSlide):
     """
     Data as a table of named rows: a plain title over it, one hairline over each row,
@@ -131,46 +131,49 @@ class TabularDataSlide(HeldSlide):
     Pixels between a cell's text and the table's edge.
     """
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment of the slide, from its start.
         :return: The table, the same at every moment.
         """
-        frame = self.theme.page_of(self.resolution)
+        frame = self.theme.page_of(resolution=self.resolution)
         left = self.resolution.width / 2 - self.table_width / 2
         right = left + self.table_width
         height = self.row_pitch * len(self.rows)
         top = (self.resolution.stage_height - height) / 2 + self.title_above_table / 2
-        frame = self.theme.typesetting(TextSize.BODY, FontFace.BOLD).written(
-            frame,
-            self.title,
-            Point2(self.resolution.width / 2, top - self.title_above_table),
-            Anchor.CENTRE_MIDDLE,
+        frame = self.theme.typesetting(size=TextSize.BODY, face=FontFace.BOLD).written(
+            frame=frame,
+            text=self.title,
+            at=Point2(self.resolution.width / 2, top - self.title_above_table),
+            anchor=Anchor.CENTRE_MIDDLE,
         )
-        row_name = self.theme.typesetting(TextSize.BODY)
-        value = self.theme.typesetting(TextSize.BODY, FontFace.BOLD)
+        row_name = self.theme.typesetting(size=TextSize.BODY)
+        value = self.theme.typesetting(size=TextSize.BODY, face=FontFace.BOLD)
         for number, row in enumerate(self.rows):
             y = top + number * self.row_pitch
             frame = frame.lined(
-                Point2(left, y), Point2(right, y), self.theme.hairline, thickness=2
+                start=Point2(left, y),
+                end=Point2(right, y),
+                color=self.theme.hairline,
+                thickness=2,
             )
             middle = y + self.row_pitch / 2
             frame = row_name.written(
-                frame,
-                row.row_name,
-                Point2(left + self.cell_inset, middle),
-                Anchor.LEFT_MIDDLE,
+                frame=frame,
+                text=row.row_name,
+                at=Point2(left + self.cell_inset, middle),
+                anchor=Anchor.LEFT_MIDDLE,
             )
             frame = value.written(
-                frame,
-                row.value,
-                Point2(right - self.cell_inset, middle),
-                Anchor.RIGHT_MIDDLE,
+                frame=frame,
+                text=row.value,
+                at=Point2(right - self.cell_inset, middle),
+                anchor=Anchor.RIGHT_MIDDLE,
             )
         return frame.lined(
-            Point2(left, top + height),
-            Point2(right, top + height),
-            self.theme.hairline,
+            start=Point2(left, top + height),
+            end=Point2(right, top + height),
+            color=self.theme.hairline,
             thickness=2,
         )
 
@@ -178,7 +181,7 @@ class TabularDataSlide(HeldSlide):
 # %% a card of text
 
 
-@dataclass
+@dataclass(kw_only=True)
 class TextCard(HeldSlide):
     """
     A heading in bold with one line under it, centred on the page: a title card, or an
@@ -215,23 +218,23 @@ class TextCard(HeldSlide):
     Pixels from the heading's middle to the line's middle.
     """
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment of the slide, from its start.
         :return: The card, the same at every moment.
         """
-        frame = self.theme.page_of(self.resolution)
+        frame = self.theme.page_of(resolution=self.resolution)
         centre = self.resolution.width / 2
         middle = self.resolution.stage_height / 2
-        frame = self.theme.typesetting(TextSize.BODY, FontFace.BOLD).written(
-            frame,
-            self.heading,
-            Point2(centre, middle - self.line_gap / 2),
-            Anchor.CENTRE_MIDDLE,
+        frame = self.theme.typesetting(size=TextSize.BODY, face=FontFace.BOLD).written(
+            frame=frame,
+            text=self.heading,
+            at=Point2(centre, middle - self.line_gap / 2),
+            anchor=Anchor.CENTRE_MIDDLE,
         )
-        return self.theme.typesetting(TextSize.BODY).written(
-            frame,
-            self.line,
-            Point2(centre, middle + self.line_gap / 2),
-            Anchor.CENTRE_MIDDLE,
+        return self.theme.typesetting(size=TextSize.BODY).written(
+            frame=frame,
+            text=self.line,
+            at=Point2(centre, middle + self.line_gap / 2),
+            anchor=Anchor.CENTRE_MIDDLE,
         )

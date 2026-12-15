@@ -33,7 +33,7 @@ class EnvironmentVariable(StrEnum):
 # %% one scene's directory of the cache
 
 
-@dataclass
+@dataclass(kw_only=True)
 class SceneCache:
     """
     One scene's kept pictures and readings, under a name of its own.
@@ -51,6 +51,7 @@ class SceneCache:
 
     @staticmethod
     def configured_root(
+        *,
         fallback: Path = Path.home() / ".cache" / "krrollywood",
     ) -> Path:
         """
@@ -70,7 +71,7 @@ class SceneCache:
         directory.mkdir(parents=True, exist_ok=True)
         return directory
 
-    def picture(self, key: str) -> Frame | None:
+    def picture(self, *, key: str) -> Frame | None:
         """
         :param key: What the picture was kept as.
         :return: The picture as red, green and blue, or None if none was kept.
@@ -78,9 +79,9 @@ class SceneCache:
         path = self.directory / f"{key}.png"
         if not path.is_file():
             return None
-        return Frame(cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB))
+        return Frame(pixels=cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB))
 
-    def keep_picture(self, key: str, picture: Frame) -> None:
+    def keep_picture(self, *, key: str, picture: Frame) -> None:
         """
         :param key: What to keep the picture as.
         :param picture: The picture, as red, green and blue.
@@ -90,7 +91,7 @@ class SceneCache:
             cv2.cvtColor(picture.pixels, cv2.COLOR_RGB2BGR),
         )
 
-    def record(self, key: str) -> dict[str, Any] | None:
+    def record(self, *, key: str) -> dict[str, Any] | None:
         """
         :param key: What the readings were kept as.
         :return: The readings, or None if none were kept.
@@ -100,7 +101,7 @@ class SceneCache:
             return None
         return json.loads(path.read_text())
 
-    def keep_record(self, key: str, readings: dict[str, Any]) -> None:
+    def keep_record(self, *, key: str, readings: dict[str, Any]) -> None:
         """
         :param key: What to keep the readings as.
         :param readings: Readings JSON can carry.

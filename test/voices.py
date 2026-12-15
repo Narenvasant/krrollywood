@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 from krrollywood.speech import SoundLevel, SoundChannel, TextToSpeech
 
 
-@dataclass
+@dataclass(kw_only=True)
 class EvenlyPacedTextToSpeech(TextToSpeech):
     """
     A voice whose every word lasts the same, sounding one steady level throughout.
@@ -35,19 +35,19 @@ class EvenlyPacedTextToSpeech(TextToSpeech):
     How loud every sample is.
     """
 
-    def speaks(self, text: str, pace: float = 1.0) -> SoundChannel:
+    def speaks(self, *, text: str, pace: float = 1.0) -> SoundChannel:
         duration = self.time_per_word * len(text.split()) / pace
         return SoundChannel(
-            np.full(
+            samples=np.full(
                 int(duration.total_seconds() * self.sample_rate),
                 self.level.amplitude,
                 dtype=np.float32,
             ),
-            self.sample_rate,
+            sample_rate=self.sample_rate,
         )
 
 
-@dataclass
+@dataclass(kw_only=True)
 class ToneSpeechModel:
     """
     Stands in for the Kokoro speech model: it says every word as one steady tone lasting
@@ -93,7 +93,7 @@ class ToneSpeechModel:
     """
 
     def create(
-        self, text: str, voice: str, speed: float, lang: str
+        self, *, text: str, voice: str, speed: float, lang: str
     ) -> tuple[NDArray[np.float32], int]:
         words = len(text.split())
         tone = np.full(

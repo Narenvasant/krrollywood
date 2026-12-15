@@ -25,7 +25,7 @@ class Language(StrEnum):
     ENGLISH = "eng"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Track(ABC):
     """
     One stream of the joined mp4, read from a file of its own.
@@ -42,24 +42,24 @@ class Track(ABC):
     """
 
     @abstractmethod
-    def options(self, input_index: int) -> list[str]:
+    def options(self, *, input_index: int) -> list[str]:
         """
         :param input_index: Where among the encoder's inputs the file is.
         :return: The encoder's options that put the stream into the mp4 and encode it.
         """
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class PictureTrack(Track):
     """
     The picture, copied as it was encoded.
     """
 
-    def options(self, input_index: int) -> list[str]:
+    def options(self, *, input_index: int) -> list[str]:
         return ["-map", f"{input_index}:v:0", "-c:v", "copy"]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class NarrationTrack(Track):
     """
     The narration, encoded as AAC, the codec every player decodes, in one channel.
@@ -70,7 +70,7 @@ class NarrationTrack(Track):
     How much data each second of narration is encoded into.
     """
 
-    def options(self, input_index: int) -> list[str]:
+    def options(self, *, input_index: int) -> list[str]:
         return [
             "-map",
             f"{input_index}:a:0",
@@ -85,13 +85,13 @@ class NarrationTrack(Track):
         ]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SubtitleTrack(Track):
     """
     The subtitles, as a text track the viewer can switch off, on by default.
     """
 
-    def options(self, input_index: int) -> list[str]:
+    def options(self, *, input_index: int) -> list[str]:
         return [
             "-map",
             f"{input_index}:s:0",
@@ -107,7 +107,7 @@ class SubtitleTrack(Track):
 # %% the tracks joined
 
 
-@dataclass
+@dataclass(kw_only=True)
 class MediaMultiplexer:
     """
     Joins a silent video, its narration and its subtitles into one mp4.
@@ -134,7 +134,7 @@ class MediaMultiplexer:
     file.
     """
 
-    def size_of_sound(self, duration: timedelta) -> DataSize:
+    def size_of_sound(self, *, duration: timedelta) -> DataSize:
         """
         :param duration: How long the video plays.
         :return: What the narration and the subtitles take over it, to keep out of the
@@ -147,6 +147,7 @@ class MediaMultiplexer:
 
     def joined(
         self,
+        *,
         video: VideoFile,
         soundtrack: Path,
         path: Path,
@@ -161,16 +162,16 @@ class MediaMultiplexer:
         :return: The file written.
         """
         tracks: list[Track] = [
-            PictureTrack(video.path),
-            NarrationTrack(soundtrack, bit_rate=self.audio_bit_rate),
+            PictureTrack(path=video.path),
+            NarrationTrack(path=soundtrack, bit_rate=self.audio_bit_rate),
         ]
         if subtitles is not None:
-            tracks.append(SubtitleTrack(subtitles))
+            tracks.append(SubtitleTrack(path=subtitles))
         arguments: list[str] = []
         for track in tracks:
             arguments += ["-i", str(track.path)]
         for input_index, track in enumerate(tracks):
-            arguments += track.options(input_index)
+            arguments += track.options(input_index=input_index)
         arguments += ["-movflags", "+faststart", str(path)]
-        subprocess.run(self.ffmpeg.command(arguments), check=True)
+        subprocess.run(self.ffmpeg.command(arguments=arguments), check=True)
         return VideoFile(path=path)

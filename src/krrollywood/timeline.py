@@ -26,7 +26,7 @@ from krrollywood.video import Video
 # %% fading
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class FrameFade:
     """
     A change that starts and ends slowly over a while.
@@ -37,7 +37,7 @@ class FrameFade:
     How long the change takes.
     """
 
-    def weight_at(self, elapsed: timedelta) -> float:
+    def weight_at(self, *, elapsed: timedelta) -> float:
         """
         :param elapsed: How long the change has been going on; before it starts counts
             as its start and after it ends as its end.
@@ -67,7 +67,7 @@ class Transition(Enum):
     """
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, kw_only=True)
 class TimelineScene(Role[Video]):
     """
     The part a video plays in a timeline: one stretch of it, joined to the stretch
@@ -79,7 +79,7 @@ class TimelineScene(Role[Video]):
     How the scene before passes into this one.
     """
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment of the scene's own time, from its start.
         :return: What the scene shows then.
@@ -88,9 +88,9 @@ class TimelineScene(Role[Video]):
         """
         if not timedelta(0) <= moment < self.role_taker.duration:
             raise MomentOutsideScene(moment=moment, duration=self.role_taker.duration)
-        return self.role_taker.frame_at(moment)
+        return self.role_taker.frame_at(moment=moment)
 
-    def progress_at(self, moment: timedelta) -> float:
+    def progress_at(self, *, moment: timedelta) -> float:
         """
         :param moment: A moment of the scene's own time.
         :return: How far through the scene that moment is, from zero to one.
@@ -101,7 +101,7 @@ class TimelineScene(Role[Video]):
 # %% what is drawn over every scene
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Overlay(ABC):
     """
     Something drawn over every frame of a video, whatever scene plays: it knows the
@@ -109,7 +109,9 @@ class Overlay(ABC):
     """
 
     @abstractmethod
-    def drawn_over(self, frame: Frame, moment: timedelta, runs_for: timedelta) -> Frame:
+    def drawn_over(
+        self, *, frame: Frame, moment: timedelta, runs_for: timedelta
+    ) -> Frame:
         """
         :param frame: The frame of the scenes at that moment.
         :param moment: The moment, from the video's start.
@@ -121,7 +123,7 @@ class Overlay(ABC):
 # %% the timeline
 
 
-@dataclass
+@dataclass(kw_only=True)
 class TimelineStyle:
     """
     How a timeline plays its scenes: the rate it reads them out at, how long each
@@ -144,7 +146,7 @@ class TimelineStyle:
     """
 
 
-@dataclass
+@dataclass(kw_only=True)
 class VideoTimeline(Video):
     """
     Scenes laid end to end, each dissolving or cutting into the next, read out as
@@ -167,12 +169,12 @@ class VideoTimeline(Video):
         How long the whole video lasts.
         """
         overlaps = sum(
-            (self.dissolve_into(index) for index in range(1, len(self.scenes))),
+            (self.dissolve_into(index=index) for index in range(1, len(self.scenes))),
             timedelta(0),
         )
         return sum((scene.duration for scene in self.scenes), timedelta(0)) - overlaps
 
-    def dissolve_into(self, index: int) -> timedelta:
+    def dissolve_into(self, *, index: int) -> timedelta:
         """
         :param index: Which scene, from zero.
         :return: How long the scene before dissolves into it: no time where it cuts in.
@@ -197,25 +199,25 @@ class VideoTimeline(Video):
         for index, scene in enumerate(self.scenes):
             starts.append(start)
             start += scene.duration - (
-                self.dissolve_into(index + 1)
+                self.dissolve_into(index=index + 1)
                 if index + 1 < len(self.scenes)
                 else timedelta(0)
             )
         return starts
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: The moment, from the video's start.
         :return: What the video shows then: its scenes, with every overlay drawn over
             them.
         """
-        frame = self.scenes_at(moment)
+        frame = self.scenes_at(moment=moment)
         runs_for = self.duration
         for overlay in self.style.overlays:
-            frame = overlay.drawn_over(frame, moment, runs_for)
+            frame = overlay.drawn_over(frame=frame, moment=moment, runs_for=runs_for)
         return frame
 
-    def scenes_at(self, moment: timedelta) -> Frame:
+    def scenes_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: The moment, from the video's start.
         :return: What the scenes show then: the scene playing blended with the one
@@ -228,19 +230,21 @@ class VideoTimeline(Video):
         scene = self.scenes[current]
         last_moment = scene.duration - timedelta(microseconds=1)
         local = min(moment - starts[current], last_moment)
-        frame = scene.frame_at(max(local, timedelta(0)))
-        dissolve = self.dissolve_into(current)
+        frame = scene.frame_at(moment=max(local, timedelta(0)))
+        dissolve = self.dissolve_into(index=current)
         if current == 0 or local >= dissolve:
             return frame
         previous = self.scenes[current - 1]
         earlier = previous.frame_at(
-            min(
+            moment=min(
                 moment - starts[current - 1],
                 previous.duration - timedelta(microseconds=1),
             )
         )
-        self._same_size(earlier, frame)
-        return earlier.blended(frame, FrameFade(dissolve).weight_at(local))
+        self._same_size(first=earlier, second=frame)
+        return earlier.blended(
+            other=frame, weight=FrameFade(duration=dissolve).weight_at(elapsed=local)
+        )
 
     def frames(self) -> Iterator[Frame]:
         """
@@ -252,15 +256,15 @@ class VideoTimeline(Video):
         size: Resolution | None = None
         for index in range(self.frame_count):
             frame = self.frame_at(
-                timedelta(seconds=index / self.style.frames_per_second)
+                moment=timedelta(seconds=index / self.style.frames_per_second)
             )
             if size is None:
                 size = frame.resolution
-            self._same_size(size.blank(), frame)
+            self._same_size(first=size.blank(), second=frame)
             yield frame
 
     @staticmethod
-    def _same_size(first: Frame, second: Frame) -> None:
+    def _same_size(*, first: Frame, second: Frame) -> None:
         """
         :param first: A frame.
         :param second: Another.

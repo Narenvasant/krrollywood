@@ -18,7 +18,7 @@ def test_the_cache_lies_where_the_environment_says(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv(EnvironmentVariable.CACHE_ROOT, str(tmp_path))
-    assert SceneCache("scene").root == tmp_path
+    assert SceneCache(name="scene").root == tmp_path
 
 
 def test_the_cache_lies_at_the_fallback_when_the_environment_is_silent(
@@ -32,11 +32,11 @@ def test_the_cache_lies_at_the_fallback_when_the_environment_is_silent(
 
 
 def test_a_kept_picture_reads_back_the_same(tmp_path: Path) -> None:
-    cache = SceneCache("scene", root=tmp_path)
+    cache = SceneCache(name="scene", root=tmp_path)
     picture = Resolution(width=8, height=4).blank(grey=90)
-    cache.keep_picture("still", picture)
-    assert (cache.picture("still").pixels == picture.pixels).all()
+    cache.keep_picture(key="still", picture=picture)
+    assert (cache.picture(key="still").pixels == picture.pixels).all()
 
 
 def test_a_picture_never_kept_reads_back_as_none(tmp_path: Path) -> None:
-    assert SceneCache("scene", root=tmp_path).picture("never kept") is None
+    assert SceneCache(name="scene", root=tmp_path).picture(key="never kept") is None

@@ -54,9 +54,9 @@ def gradient() -> Frame:
     """
     :return: A picture that changes across the frame, so there is something to encode.
     """
-    pixels = RESOLUTION.blank(0).pixels.copy()
+    pixels = RESOLUTION.blank(grey=0).pixels.copy()
     pixels[..., 0] = np.linspace(0, 255, RESOLUTION.width, dtype=np.uint8)
-    return Frame(pixels)
+    return Frame(pixels=pixels)
 
 
 def minimal_storyboard() -> Storyboard:
@@ -64,21 +64,25 @@ def minimal_storyboard() -> Storyboard:
     A title card said over, a picture held, and a table of results said over.
     """
     return Storyboard(
-        [
+        scenes=[
             NarratedScene(
                 role_taker=TextCard(
-                    "A minimal video", "made by a test", held_for=SLIDE_HOLD
-                ),
-                lines=(NarratedLine("This video was made by a test."),),
-            ),
-            NarratedScene(role_taker=SingleFrameSlide(gradient(), held_for=SLIDE_HOLD)),
-            NarratedScene(
-                role_taker=TabularDataSlide(
-                    "Results",
-                    (TabularDataRow("Trials", "2 of 2"),),
+                    heading="A minimal video",
+                    line="made by a test",
                     held_for=SLIDE_HOLD,
                 ),
-                lines=(NarratedLine("Both trials succeeded."),),
+                lines=(NarratedLine(written="This video was made by a test."),),
+            ),
+            NarratedScene(
+                role_taker=SingleFrameSlide(picture=gradient(), held_for=SLIDE_HOLD)
+            ),
+            NarratedScene(
+                role_taker=TabularDataSlide(
+                    title="Results",
+                    rows=(TabularDataRow(row_name="Trials", value="2 of 2"),),
+                    held_for=SLIDE_HOLD,
+                ),
+                lines=(NarratedLine(written="Both trials succeeded."),),
                 transition=Transition.CUT,
             ),
         ]
@@ -92,7 +96,7 @@ def production(
     The minimal storyboard made quickly by the test voice.
     """
     return VideoProduction(
-        minimal_storyboard(),
+        storyboard=minimal_storyboard(),
         voice=VOICE,
         timeline_style=TimelineStyle(
             frames_per_second=FRAMES_PER_SECOND, dissolve=DISSOLVE
@@ -139,7 +143,9 @@ def burned_in(tmp_path_factory: pytest.TempPathFactory) -> VideoFile:
     """
     The minimal video with its subtitles in the picture, made once.
     """
-    return production().written_to(tmp_path_factory.mktemp("burned_in") / "minimal.mp4")
+    return production().written_to(
+        path=tmp_path_factory.mktemp("burned_in") / "minimal.mp4"
+    )
 
 
 # %% the video that comes out
@@ -176,7 +182,7 @@ def test_the_subtitles_are_burned_into_the_band_while_a_line_is_said(
 ) -> None:
     band = slice(int(RESOLUTION.stage_height), RESOLUTION.height)
     lead = production().storyboard.lead
-    said = burned_in.frame_at(lead + timedelta(seconds=0.5))
+    said = burned_in.frame_at(moment=lead + timedelta(seconds=0.5))
     assert said.pixels[band].min() < DARK
 
 
@@ -195,7 +201,7 @@ def test_the_video_is_encoded_to_its_picture_bit_rate(
 def test_a_slide_is_held_until_its_line_has_been_said() -> None:
     made = production()
     narrated = made.narrated_timeline()
-    said = VOICE.speaks(narrated.narration.lines[0].line.said).duration
+    said = VOICE.speaks(text=narrated.narration.lines[0].line.said).duration
     storyboard = made.storyboard
     assert narrated.scenes[0].duration == storyboard.lead + said + storyboard.tail
     assert narrated.scenes[1].duration == SLIDE_HOLD
@@ -207,7 +213,7 @@ def test_a_slide_is_held_until_its_line_has_been_said() -> None:
 def test_soft_subtitles_go_in_as_a_track_and_a_subrip_file_beside_it(
     tmp_path: Path,
 ) -> None:
-    video = production(Subtitling.SOFT).written_to(tmp_path / "minimal.mp4")
+    video = production(Subtitling.SOFT).written_to(path=tmp_path / "minimal.mp4")
     assert holds_stream(video, StreamKind.SUBTITLES) and holds_stream(
         video, StreamKind.SOUND
     )
@@ -218,7 +224,7 @@ def test_soft_subtitles_go_in_as_a_track_and_a_subrip_file_beside_it(
 # %% a size the production is allowed
 
 
-@dataclass
+@dataclass(kw_only=True)
 class FixedSizeProduction(VideoProduction):
     """
     A production allowed one size, however long the video plays.
@@ -229,17 +235,19 @@ class FixedSizeProduction(VideoProduction):
     The most the file may take.
     """
 
-    def size_allowed_for(self, duration: timedelta) -> DataSize:
+    def size_allowed_for(self, *, duration: timedelta) -> DataSize:
         return self.largest
 
 
 def test_a_production_that_allows_another_size_budgets_its_picture_from_it() -> None:
     made = FixedSizeProduction(
-        minimal_storyboard(), voice=VOICE, largest=DataSize.from_bytes(count=150_000)
+        storyboard=minimal_storyboard(),
+        voice=VOICE,
+        largest=DataSize.from_bytes(count=150_000),
     )
     duration = made.narrated_timeline().duration
-    sound = made.multiplexer.size_of_sound(duration)
-    assert made.picture_budget_for(duration) == made.largest - sound
+    sound = made.multiplexer.size_of_sound(duration=duration)
+    assert made.picture_budget_for(duration=duration) == made.largest - sound
 
 
 # %% what is drawn over the scenes
@@ -248,32 +256,32 @@ def test_a_production_that_allows_another_size_budgets_its_picture_from_it() -> 
 def test_a_production_draws_its_overlays_and_its_captions_in_their_style() -> None:
     bar = ProgressBar()
     made = VideoProduction(
-        minimal_storyboard(),
+        storyboard=minimal_storyboard(),
         voice=VOICE,
         timeline_style=TimelineStyle(
             frames_per_second=FRAMES_PER_SECOND, overlays=[bar]
         ),
         captions=BoxedCaption(),
     )
-    picture = made.picture_of(made.narrated_timeline())
+    picture = made.picture_of(narrated=made.narrated_timeline())
     assert isinstance(picture, Subtitled)
     assert isinstance(picture.captions, BoxedCaption)
     assert picture.style.overlays == [bar]
-    top = picture.frame_at(timedelta(0)).pixels[: bar.thickness]
+    top = picture.frame_at(moment=timedelta(0)).pixels[: bar.thickness]
     assert (top == red_green_blue_bytes(VideoTheme.neutral().panel)).all()
 
 
 def test_soft_subtitles_leave_the_picture_its_overlays_and_no_captions() -> None:
     bar = ProgressBar()
     made = VideoProduction(
-        minimal_storyboard(),
+        storyboard=minimal_storyboard(),
         voice=VOICE,
         timeline_style=TimelineStyle(
             frames_per_second=FRAMES_PER_SECOND, overlays=[bar]
         ),
         subtitling=Subtitling.SOFT,
     )
-    picture = made.picture_of(made.narrated_timeline())
+    picture = made.picture_of(narrated=made.narrated_timeline())
     assert not isinstance(picture, Subtitled)
     assert picture.style.overlays == [bar]
 

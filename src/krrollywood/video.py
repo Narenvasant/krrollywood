@@ -25,7 +25,7 @@ class Video(ABC):
         """
 
     @abstractmethod
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: A moment from its start, within its duration.
         :return: The frame shown then.

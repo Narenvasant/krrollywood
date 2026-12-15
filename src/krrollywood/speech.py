@@ -24,7 +24,7 @@ from krrollywood.cache import SceneCache
 # %% how loud
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SoundLevel:
     """
     How loud a sample is, in decibels relative to full scale (dBFS): zero is the loudest
@@ -47,7 +47,7 @@ class SoundLevel:
 # %% sound
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SoundChannel:
     """
     One channel of sound, kept as samples.
@@ -86,7 +86,7 @@ class SoundChannel:
         """
         return timedelta(seconds=len(self.samples) / self.sample_rate)
 
-    def written_to(self, path: Path) -> Path:
+    def written_to(self, *, path: Path) -> Path:
         """
         :param path: Where the wave file goes.
         :return: The path.
@@ -100,7 +100,7 @@ class SoundChannel:
         return path
 
     @classmethod
-    def read_from(cls, path: Path) -> SoundChannel:
+    def read_from(cls, *, path: Path) -> SoundChannel:
         """
         :param path: A wave file of one channel, its samples as :meth:`written_to`
             writes them.
@@ -113,10 +113,11 @@ class SoundChannel:
             np.frombuffer(frames, dtype=cls.written_sample).astype(np.float32)
             / cls.loudest_sample()
         )
-        return cls(samples, sample_rate)
+        return cls(samples=samples, sample_rate=sample_rate)
 
     def trimmed(
         self,
+        *,
         silence_level: SoundLevel,
         breath_before: timedelta,
         breath_after: timedelta,
@@ -140,7 +141,7 @@ class SoundChannel:
         )
         return replace(self, samples=self.samples[first:after_last])
 
-    def levelled(self, peak: SoundLevel) -> SoundChannel:
+    def levelled(self, *, peak: SoundLevel) -> SoundChannel:
         """
         :param peak: The level the loudest sample is scaled to.
         :return: The sound scaled so its loudest sample reaches the peak; silence as it
@@ -155,14 +156,14 @@ class SoundChannel:
 # %% voices
 
 
-@dataclass
+@dataclass(kw_only=True)
 class TextToSpeech(ABC):
     """
     Whatever turns a line into speech.
     """
 
     @abstractmethod
-    def speaks(self, text: str, pace: float = 1.0) -> SoundChannel:
+    def speaks(self, *, text: str, pace: float = 1.0) -> SoundChannel:
         """
         :param text: What to say.
         :param pace: How fast, as a share of the voice's own speed.
@@ -192,7 +193,7 @@ class KokoroLanguage(StrEnum):
     """
 
 
-@dataclass
+@dataclass(kw_only=True)
 class KokoroTextToSpeech(TextToSpeech):
     """
     The Kokoro speech model, run on this machine, one of its voices chosen.
@@ -234,7 +235,7 @@ class KokoroTextToSpeech(TextToSpeech):
     The model's voices.
     """
 
-    cache: SceneCache = field(default_factory=lambda: SceneCache("narration"))
+    cache: SceneCache = field(default_factory=lambda: SceneCache(name="narration"))
     """
     Where the lines said are kept.
     """
@@ -260,7 +261,7 @@ class KokoroTextToSpeech(TextToSpeech):
     loudness and none clips.
     """
 
-    def speaks(self, text: str, pace: float = 1.0) -> SoundChannel:
+    def speaks(self, *, text: str, pace: float = 1.0) -> SoundChannel:
         """
         :param text: What to say.
         :param pace: How fast, as a share of the voice's own speed.
@@ -268,12 +269,12 @@ class KokoroTextToSpeech(TextToSpeech):
             after.
         """
         speed = self.speed * pace
-        kept = self.cache.directory / f"{self._key(text, speed)}.wav"
+        kept = self.cache.directory / f"{self._key(text=text, speed=speed)}.wav"
         if not kept.exists():
-            self._synthesize(text, speed).written_to(kept)
-        return SoundChannel.read_from(kept)
+            self._synthesize(text=text, speed=speed).written_to(path=kept)
+        return SoundChannel.read_from(path=kept)
 
-    def _key(self, text: str, speed: float) -> str:
+    def _key(self, *, text: str, speed: float) -> str:
         """
         :param text: What is said.
         :param speed: The model's speed it is said at.
@@ -288,7 +289,7 @@ class KokoroTextToSpeech(TextToSpeech):
         )
         return hashlib.sha1(said.encode()).hexdigest()
 
-    def _synthesize(self, text: str, speed: float) -> SoundChannel:
+    def _synthesize(self, *, text: str, speed: float) -> SoundChannel:
         """
         :param text: What to say.
         :param speed: The model's speed to say it at.
@@ -297,12 +298,16 @@ class KokoroTextToSpeech(TextToSpeech):
         # the speech model is an optional dependency, the ``narrator`` extra
         from kokoro_onnx import Kokoro
 
-        model = Kokoro(str(self.model), str(self.voices))
+        model = Kokoro(model_path=str(self.model), voices_path=str(self.voices))
         samples, sample_rate = model.create(
-            text, voice=self.voice, speed=speed, lang=self.language
+            text=text, voice=self.voice, speed=speed, lang=self.language
         )
         return (
-            SoundChannel(samples.astype(np.float32), sample_rate)
-            .trimmed(self.silence_level, self.breath_before, self.breath_after)
-            .levelled(self.peak)
+            SoundChannel(samples=samples.astype(np.float32), sample_rate=sample_rate)
+            .trimmed(
+                silence_level=self.silence_level,
+                breath_before=self.breath_before,
+                breath_after=self.breath_after,
+            )
+            .levelled(peak=self.peak)
         )

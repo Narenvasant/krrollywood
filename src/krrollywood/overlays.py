@@ -12,7 +12,7 @@ from krrollywood.theme import VideoTheme
 from krrollywood.timeline import Overlay
 
 
-@dataclass
+@dataclass(kw_only=True)
 class ProgressBar(Overlay):
     """
     A thin bar along the top of every frame, filled in the theme's accent as far as the
@@ -30,7 +30,9 @@ class ProgressBar(Overlay):
     Pixels the bar is high.
     """
 
-    def drawn_over(self, frame: Frame, moment: timedelta, runs_for: timedelta) -> Frame:
+    def drawn_over(
+        self, *, frame: Frame, moment: timedelta, runs_for: timedelta
+    ) -> Frame:
         """
         :param frame: The frame of the scenes at that moment.
         :param moment: The moment, from the video's start.
@@ -42,4 +44,4 @@ class ProgressBar(Overlay):
         drawn = frame.pixels.copy()
         drawn[: self.thickness, :played] = red_green_blue_bytes(self.theme.accent)
         drawn[: self.thickness, played:] = red_green_blue_bytes(self.theme.panel)
-        return Frame(drawn)
+        return Frame(pixels=drawn)

@@ -14,7 +14,7 @@ from krrollywood.lettering import FontFace, Typeface
 from krrollywood.typesetting import Typesetting
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SyntaxColors:
     """
     What the kinds of piece of a line of code are written in, as an editor colours them;
@@ -47,7 +47,7 @@ class SyntaxColors:
     """
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class VideoTheme:
     """
     The colours and fonts every scene of a video draws in; the hues a video gives its
@@ -159,14 +159,16 @@ class VideoTheme:
         """
         return Color.from_hex("#1F2328")
 
-    def page_of(self, resolution: Resolution) -> Frame:
+    def page_of(self, *, resolution: Resolution) -> Frame:
         """
         :param resolution: The size of the frame.
         :return: An empty page of that size.
         """
-        return Frame.of_color(resolution, self.page)
+        return Frame.of_color(resolution=resolution, color=self.page)
 
-    def typesetting(self, size: int, face: FontFace = FontFace.REGULAR) -> Typesetting:
+    def typesetting(
+        self, *, size: int, face: FontFace = FontFace.REGULAR
+    ) -> Typesetting:
         """
         :param size: The height of the letters, in pixels.
         :param face: The face they are set in.

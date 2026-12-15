@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import timedelta
-from functools import cached_property, partial
+from functools import cached_property
 from itertools import accumulate, product
 
 from typing_extensions import Iterator, Sequence
@@ -16,7 +16,7 @@ from typing_extensions import Iterator, Sequence
 # %% a subtitle
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SubtitleCue:
     """
     One subtitle: a piece of a line, shown for a while.
@@ -37,7 +37,7 @@ class SubtitleCue:
     What it shows.
     """
 
-    def rows(self, room: SubtitleRoom) -> list[str]:
+    def rows(self, *, room: SubtitleRoom) -> list[str]:
         """
         :param room: How much text one subtitle may show.
         :return: The text on one row where it fits, else on two as even as the words
@@ -46,21 +46,21 @@ class SubtitleCue:
         if len(self.text) <= room.characters_per_row:
             return [self.text]
         words = self.text.split()
-        for cuts in EvenCuts(words, 2, room):
-            halves = cuts.parts(words)
+        for cuts in EvenCuts(words=words, parts=2, room=room):
+            halves = cuts.parts(words=words)
             if all(len(half) <= room.characters_per_row for half in halves):
                 return halves
-        return SubtitleRoom.packed(words, room.characters_per_row)
+        return SubtitleRoom.packed(words=words, longest=room.characters_per_row)
 
     @property
     def timestamps(self) -> str:
         """
         The moments it appears and goes as SubRip writes them: ``HH:MM:SS,mmm``.
         """
-        return f"{self._timestamp(self.start)} --> {self._timestamp(self.end)}"
+        return f"{self._timestamp(moment=self.start)} --> {self._timestamp(moment=self.end)}"
 
     @staticmethod
-    def _timestamp(moment: timedelta) -> str:
+    def _timestamp(*, moment: timedelta) -> str:
         """
         :param moment: A moment of the video.
         :return: It as SubRip writes it, ``HH:MM:SS,mmm``.
@@ -75,7 +75,7 @@ class SubtitleCue:
 # %% where words are cut
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class WordCuts:
     """
     Where a run of words is cut into parts.
@@ -86,7 +86,7 @@ class WordCuts:
     The index of the word each part but the last ends with, in order.
     """
 
-    def parts(self, words: Sequence[str]) -> list[str]:
+    def parts(self, *, words: Sequence[str]) -> list[str]:
         """
         :param words: Words, in order.
         :return: The parts they are cut into.
@@ -103,7 +103,7 @@ class WordCuts:
 # %% the room a subtitle has
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SubtitleRoom:
     """
     How much text one subtitle may show: so many rows of so many characters.
@@ -153,14 +153,17 @@ class SubtitleRoom:
         """
         return cls(characters_per_row=72, rows=2)
 
-    def holds(self, text: str) -> bool:
+    def holds(self, *, text: str) -> bool:
         """
         :param text: A piece of text.
         :return: Whether it fits in the rows, broken between words.
         """
-        return len(self.packed(text.split(), self.characters_per_row)) <= self.rows
+        return (
+            len(self.packed(words=text.split(), longest=self.characters_per_row))
+            <= self.rows
+        )
 
-    def evenly(self, text: str) -> list[str]:
+    def evenly(self, *, text: str) -> list[str]:
         """
         :param text: A piece of text.
         :return: It, as it is if it fits, else cut between words into the fewest parts
@@ -168,16 +171,16 @@ class SubtitleRoom:
             clause end where one lies near.
         """
         words = text.split()
-        if self.holds(text):
+        if self.holds(text=text):
             return [text]
         for parts in range(2, len(words) + 1):
-            for cuts in EvenCuts(words, parts, self):
-                cut = cuts.parts(words)
-                if all(self.holds(part) for part in cut):
+            for cuts in EvenCuts(words=words, parts=parts, room=self):
+                cut = cuts.parts(words=words)
+                if all(self.holds(text=part) for part in cut):
                     return cut
         return words
 
-    def pieces(self, written: str) -> list[str]:
+    def pieces(self, *, written: str) -> list[str]:
         """
         :param written: A written line.
         :return: It cut into pieces that each fit the room: sentence by sentence, each
@@ -186,14 +189,14 @@ class SubtitleRoom:
         """
         pieces: list[str] = []
         for sentence in self.sentence_break_pattern.split(written):
-            for part in self.evenly(sentence):
-                if pieces and self.holds(pieces[-1] + " " + part):
+            for part in self.evenly(text=sentence):
+                if pieces and self.holds(text=pieces[-1] + " " + part):
                     pieces[-1] += " " + part
                 else:
                     pieces.append(part)
         return pieces
 
-    def ends_a_clause(self, word: str) -> bool:
+    def ends_a_clause(self, *, word: str) -> bool:
         """
         :param word: A word.
         :return: Whether a subtitle had better end after it.
@@ -201,7 +204,7 @@ class SubtitleRoom:
         return bool(self.clause_end_pattern.search(word))
 
     @staticmethod
-    def packed(words: Sequence[str], longest: int) -> list[str]:
+    def packed(*, words: Sequence[str], longest: int) -> list[str]:
         """
         :param words: Words, in order.
         :param longest: The most characters a piece takes.
@@ -219,7 +222,7 @@ class SubtitleRoom:
 # %% where a run of words may be cut
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class EvenCuts:
     """
     The places a run of words may be cut into parts of about even length, likeliest
@@ -244,10 +247,10 @@ class EvenCuts:
     """
 
     def __iter__(self) -> Iterator[WordCuts]:
-        tried = product(*map(self.last_words_for, range(1, self.parts)))
+        tried = product(*(self.last_words_for(cut=cut) for cut in range(1, self.parts)))
         for last_words in tried:
             if list(last_words) == sorted(set(last_words)):
-                yield WordCuts(list(last_words))
+                yield WordCuts(last_words=list(last_words))
 
     @cached_property
     def word_ends(self) -> list[int]:
@@ -263,7 +266,7 @@ class EvenCuts:
         """
         return self.word_ends[-1] / self.parts
 
-    def last_words_for(self, cut: int) -> list[int]:
+    def last_words_for(self, *, cut: int) -> list[int]:
         """
         :param cut: Which cut, counting from one.
         :return: The indices of the words the cut may come after, likeliest first, as
@@ -271,13 +274,19 @@ class EvenCuts:
         """
         even_end = self.part_length * cut
         possible = range(cut - 1, len(self.words) - (self.parts - cut))
-        nearest = sorted(possible, key=partial(self.distance_from, even_end))
+        nearest = sorted(
+            possible,
+            key=lambda index: self.distance_from(even_end=even_end, index=index),
+        )
         clause_ends_first = sorted(
-            nearest, key=partial(self.is_far_from_a_clause_end, even_end)
+            nearest,
+            key=lambda index: self.is_far_from_a_clause_end(
+                even_end=even_end, index=index
+            ),
         )
         return clause_ends_first[: self.room.cuts_tried]
 
-    def distance_from(self, even_end: float, index: int) -> float:
+    def distance_from(self, *, even_end: float, index: int) -> float:
         """
         :param even_end: Where an even cut would fall, in characters.
         :param index: The index of a word.
@@ -285,7 +294,7 @@ class EvenCuts:
         """
         return abs(self.word_ends[index] - even_end)
 
-    def is_far_from_a_clause_end(self, even_end: float, index: int) -> bool:
+    def is_far_from_a_clause_end(self, *, even_end: float, index: int) -> bool:
         """
         :param even_end: Where an even cut would fall, in characters.
         :param index: The index of a word.
@@ -293,15 +302,16 @@ class EvenCuts:
             part's length of there.
         """
         return not (
-            self.room.ends_a_clause(self.words[index])
-            and self.distance_from(even_end, index) <= self.part_length / 5
+            self.room.ends_a_clause(word=self.words[index])
+            and self.distance_from(even_end=even_end, index=index)
+            <= self.part_length / 5
         )
 
 
 # %% the file they are written to
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SubRipFile:
     """
     Subtitles in the SubRip format every player reads.
@@ -323,6 +333,8 @@ class SubRipFile:
         The file's contents.
         """
         return "".join(
-            f"{number}\n{cue.timestamps}\n" + "\n".join(cue.rows(self.room)) + "\n\n"
+            f"{number}\n{cue.timestamps}\n"
+            + "\n".join(cue.rows(room=self.room))
+            + "\n\n"
             for number, cue in enumerate(self.cues, start=1)
         )

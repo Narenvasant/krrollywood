@@ -17,7 +17,7 @@ TEXT_SIZE = 24
 
 def test_a_theme_fills_a_page_with_its_page_colour() -> None:
     theme = VideoTheme.dark()
-    page = theme.page_of(FRAME_SIZE)
+    page = theme.page_of(resolution=FRAME_SIZE)
     assert page.resolution == FRAME_SIZE
     assert (page.pixels == red_green_blue_bytes(theme.page)).all()
 
@@ -26,7 +26,9 @@ def test_text_set_in_a_theme_is_written_in_its_text_colour_and_typeface() -> Non
     theme = VideoTheme.dark()
     lettering = theme.typesetting(size=TEXT_SIZE, face=FontFace.BOLD)
     assert lettering.typeface == theme.typeface
-    written = lettering.written(theme.page_of(FRAME_SIZE), "VideoTheme", Point2(10, 50))
+    written = lettering.written(
+        frame=theme.page_of(resolution=FRAME_SIZE), text="VideoTheme", at=Point2(10, 50)
+    )
     inks = {tuple(pixel) for pixel in written.pixels.reshape(-1, 3)}
     assert red_green_blue_bytes(theme.text) in inks
 

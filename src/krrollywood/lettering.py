@@ -69,7 +69,7 @@ class FontStyle(StrEnum):
     """
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Typeface:
     """
     The fonts a video sets each face in, named as matplotlib finds fonts.
@@ -90,7 +90,7 @@ class Typeface:
     The font of code.
     """
 
-    def name_of(self, face: FontFace) -> str:
+    def name_of(self, *, face: FontFace) -> str:
         """
         :param face: A face.
         :return: The font this typeface sets it in.
@@ -101,7 +101,7 @@ class Typeface:
             FontFace.MONO: self.mono,
         }[face]
 
-    def font(self, face: FontFace, size: int) -> ImageFont.FreeTypeFont:
+    def font(self, *, face: FontFace, size: int) -> ImageFont.FreeTypeFont:
         """
         The given face at the given size, found where matplotlib keeps fonts, so a
         picture is set the same on every machine that has the font; the default fonts
@@ -113,6 +113,7 @@ class Typeface:
         :raises ValueError: If no font of the face's name is installed.
         """
         found = font_manager.findfont(
-            font_manager.FontProperties(self.name_of(face)), fallback_to_default=False
+            font_manager.FontProperties(self.name_of(face=face)),
+            fallback_to_default=False,
         )
         return ImageFont.truetype(found, size)

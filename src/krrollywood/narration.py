@@ -26,7 +26,7 @@ from krrollywood.timeline import TimelineScene, TimelineStyle, VideoTimeline
 # %% a line and its speech
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class NarratedLine:
     """
     One thing the narrator says.
@@ -58,16 +58,16 @@ class NarratedLine:
         """
         return self.spoken or self.written
 
-    def spoken_by(self, voice: TextToSpeech) -> SoundChannel:
+    def spoken_by(self, *, voice: TextToSpeech) -> SoundChannel:
         """
         :param voice: What says the line.
         :return: The line, said at its pace.
         """
-        return voice.speaks(self.said, self.pace)
+        return voice.speaks(text=self.said, pace=self.pace)
 
     @staticmethod
     def start_times(
-        lines: Sequence[NarratedLine], voice: TextToSpeech, pause: timedelta
+        *, lines: Sequence[NarratedLine], voice: TextToSpeech, pause: timedelta
     ) -> list[timedelta]:
         """
         :param lines: The lines, in order.
@@ -80,14 +80,14 @@ class NarratedLine:
         at = timedelta(0)
         for line in lines:
             starts.append(at)
-            at += line.spoken_by(voice).duration + pause
+            at += line.spoken_by(voice=voice).duration + pause
         return starts
 
 
 # %% a line placed in time
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class SpokenLine:
     """
     A line, said, and placed where it is heard.
@@ -115,7 +115,7 @@ class SpokenLine:
         """
         return self.starts + self.speech.duration
 
-    def cues(self, room: SubtitleRoom | None = None) -> list[SubtitleCue]:
+    def cues(self, *, room: SubtitleRoom | None = None) -> list[SubtitleCue]:
         """
         :param room: How much text one subtitle may show; a player's one row if not
             given.
@@ -123,13 +123,13 @@ class SpokenLine:
             for its share of the speech by its share of the letters.
         """
         fitting = room if room is not None else SubtitleRoom.of_player()
-        pieces = fitting.pieces(self.line.written)
+        pieces = fitting.pieces(written=self.line.written)
         letters = sum(len(piece) for piece in pieces)
         cues: list[SubtitleCue] = []
         start = self.starts
         for piece in pieces:
             end = start + self.speech.duration * len(piece) / letters
-            cues.append(SubtitleCue(start, end, piece))
+            cues.append(SubtitleCue(start=start, end=end, text=piece))
             start = end
         return cues
 
@@ -137,14 +137,14 @@ class SpokenLine:
 # %% every line, one after the other
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Soundtrack(SoundChannel):
     """
     The whole narration as one stretch of sound, silent where nothing is said.
     """
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Narration:
     """
     Every line of the video, placed in time.
@@ -161,7 +161,7 @@ class Narration:
     Kokoro model speaks at.
     """
 
-    def check(self, runs_for: timedelta) -> None:
+    def check(self, *, runs_for: timedelta) -> None:
         """
         Refuse a line that runs into the next, or past the video's end.
 
@@ -170,11 +170,13 @@ class Narration:
         """
         for line, following in zip(self.lines, self.lines[1:]):
             if line.ends > following.starts:
-                raise NarrationOverrun(line.line, line.ends - following.starts)
+                raise NarrationOverrun(line=line.line, by=line.ends - following.starts)
         if self.lines and self.lines[-1].ends > runs_for:
-            raise NarrationOverrun(self.lines[-1].line, self.lines[-1].ends - runs_for)
+            raise NarrationOverrun(
+                line=self.lines[-1].line, by=self.lines[-1].ends - runs_for
+            )
 
-    def soundtrack(self, runs_for: timedelta) -> Soundtrack:
+    def soundtrack(self, *, runs_for: timedelta) -> Soundtrack:
         """
         :param runs_for: How long the video lasts.
         :return: The lines laid where they start, on silence.
@@ -189,9 +191,9 @@ class Narration:
             first = round(line.starts.total_seconds() * sample_rate)
             last = min(first + len(line.speech.samples), len(track))
             track[first:last] = line.speech.samples[: last - first]
-        return Soundtrack(track, sample_rate)
+        return Soundtrack(samples=track, sample_rate=sample_rate)
 
-    def report(self, runs_for: timedelta) -> str:
+    def report(self, *, runs_for: timedelta) -> str:
         """
         :param runs_for: How long the video lasts.
         :return: One row per line: when it starts, how long it is said, and the silence
@@ -209,15 +211,15 @@ class Narration:
             )
         return "\n".join(rows)
 
-    def cues(self, room: SubtitleRoom | None = None) -> list[SubtitleCue]:
+    def cues(self, *, room: SubtitleRoom | None = None) -> list[SubtitleCue]:
         """
         :param room: How much text one subtitle may show; a player's one row if not
             given.
         :return: Every subtitle, in order.
         """
-        return [cue for line in self.lines for cue in line.cues(room)]
+        return [cue for line in self.lines for cue in line.cues(room=room)]
 
-    def written_to(self, path: Path, room: SubtitleRoom | None = None) -> Path:
+    def written_to(self, *, path: Path, room: SubtitleRoom | None = None) -> Path:
         """
         :param path: Where the SubRip file goes.
         :param room: How much text one subtitle may show; a player's one row if not
@@ -225,11 +227,14 @@ class Narration:
         :return: The path.
         """
         fitting = room if room is not None else SubtitleRoom.of_player()
-        path.write_text(SubRipFile(self.cues(fitting), fitting).text, encoding="utf-8")
+        path.write_text(
+            SubRipFile(cues=self.cues(room=fitting), room=fitting).text,
+            encoding="utf-8",
+        )
         return path
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, kw_only=True)
 class NarratedTimeline(Role[VideoTimeline]):
     """
     A timeline with what is said over it, placed on it.
@@ -259,7 +264,7 @@ class NarratedTimeline(Role[VideoTimeline]):
 # %% the scenes with their lines
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, kw_only=True)
 class NarratedScene(TimelineScene):
     """
     A scene and the lines that start with it, if any do.
@@ -287,7 +292,7 @@ class NarratedScene(TimelineScene):
     to hold it; a scene that is not a slide never grows, whatever this says.
     """
 
-    def wait_before(self, number: int) -> timedelta:
+    def wait_before(self, *, number: int) -> timedelta:
         """
         :param number: Which of the lines, from zero.
         :return: How long it waits beyond the pause after the line before it.
@@ -295,7 +300,7 @@ class NarratedScene(TimelineScene):
         return self.waits[number - 1] if 0 < number <= len(self.waits) else timedelta(0)
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Storyboard:
     """
     The scenes in order, each with the line that starts with it.
@@ -321,7 +326,7 @@ class Storyboard:
     How long a line starts after its scene has, so it is not heard over the dissolve in.
     """
 
-    def fitted_to(self, voice: TextToSpeech) -> None:
+    def fitted_to(self, *, voice: TextToSpeech) -> None:
         """
         Grow every held scene to hold the lines that start with it.
 
@@ -335,7 +340,8 @@ class Storyboard:
             ):
                 continue
             said = sum(
-                (line.spoken_by(voice).duration for line in each.lines), timedelta(0)
+                (line.spoken_by(voice=voice).duration for line in each.lines),
+                timedelta(0),
             )
             needed = (
                 self.lead
@@ -347,7 +353,7 @@ class Storyboard:
             )
             each.role_taker.held_for = max(each.role_taker.held_for, needed)
 
-    def narrated_by(self, voice: TextToSpeech, style: TimelineStyle) -> Narration:
+    def narrated_by(self, *, voice: TextToSpeech, style: TimelineStyle) -> Narration:
         """
         :param voice: What says the lines.
         :param style: How the scenes are played.
@@ -356,14 +362,16 @@ class Storyboard:
         """
         spoken: list[SpokenLine] = []
         for each, start in zip(
-            self.scenes, VideoTimeline(list(self.scenes), style).starts()
+            self.scenes, VideoTimeline(scenes=list(self.scenes), style=style).starts()
         ):
             at = start + self.lead + each.delay
             for number, line in enumerate(each.lines):
                 spoken.append(
                     SpokenLine(
-                        line, at + each.wait_before(number), line.spoken_by(voice)
+                        line=line,
+                        starts=at + each.wait_before(number=number),
+                        speech=line.spoken_by(voice=voice),
                     )
                 )
                 at = spoken[-1].ends + self.pause
-        return Narration(spoken)
+        return Narration(lines=spoken)

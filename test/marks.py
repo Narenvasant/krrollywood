@@ -12,16 +12,18 @@ from krrollywood.frame import Frame
 from krrollywood.timeline import Overlay
 
 
-@dataclass
+@dataclass(kw_only=True)
 class ProgressStamp(Overlay):
     """
     Writes the share of the video played, scaled to a byte, into the top left pixel.
     """
 
-    def drawn_over(self, frame: Frame, moment: timedelta, runs_for: timedelta) -> Frame:
+    def drawn_over(
+        self, *, frame: Frame, moment: timedelta, runs_for: timedelta
+    ) -> Frame:
         stamped = frame.pixels.copy()
         stamped[0, 0] = stamped_value(moment, runs_for)
-        return Frame(stamped)
+        return Frame(pixels=stamped)
 
 
 def stamped_value(moment: timedelta, runs_for: timedelta) -> int:

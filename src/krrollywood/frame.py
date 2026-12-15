@@ -41,7 +41,7 @@ def red_green_blue_bytes(color: Color) -> tuple[int, int, int]:
 # %% whole pixels
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Pixel:
     """
     The pixel at a column and row of a frame.
@@ -58,22 +58,22 @@ class Pixel:
     """
 
     @classmethod
-    def nearest(cls, point: Point2) -> Pixel:
+    def nearest(cls, *, point: Point2) -> Pixel:
         """
         :param point: A position in pixels.
         :return: The pixel it falls on.
         """
-        return cls(round(float(point.x)), round(float(point.y)))
+        return cls(column=round(float(point.x)), row=round(float(point.y)))
 
 
-@dataclass
+@dataclass(kw_only=True)
 class PixelBox(Bounds[Pixel]):
     """
     A box of whole pixels of a frame, from its top left pixel to its bottom right one.
     """
 
     @classmethod
-    def between(cls, left: int, top: int, right: int, bottom: int) -> PixelBox:
+    def between(cls, *, left: int, top: int, right: int, bottom: int) -> PixelBox:
         """
         :param left: The column of its left edge.
         :param top: The row of its top edge.
@@ -81,16 +81,22 @@ class PixelBox(Bounds[Pixel]):
         :param bottom: The row just below it.
         :return: The box of the pixels between those edges.
         """
-        return cls(lower=Pixel(left, top), upper=Pixel(right - 1, bottom - 1))
+        return cls(
+            lower=Pixel(column=left, row=top),
+            upper=Pixel(column=right - 1, row=bottom - 1),
+        )
 
     @classmethod
-    def nearest(cls, box: PlanarBoundingBox) -> PixelBox:
+    def nearest(cls, *, box: PlanarBoundingBox) -> PixelBox:
         """
         :param box: A box in pixels.
         :return: The whole pixels it covers, its edges rounded to the nearest.
         """
         return cls.between(
-            round(box.min_x), round(box.min_y), round(box.max_x), round(box.max_y)
+            left=round(box.min_x),
+            top=round(box.min_y),
+            right=round(box.max_x),
+            bottom=round(box.max_y),
         )
 
     @property
@@ -142,23 +148,23 @@ class PixelBox(Bounds[Pixel]):
         """
         return self.width <= 0 or self.height <= 0
 
-    def inside(self, resolution: Resolution) -> PixelBox:
+    def inside(self, *, resolution: Resolution) -> PixelBox:
         """
         :param resolution: The size of a frame.
         :return: The part of the box inside a frame that size; empty if none is.
         """
         return PixelBox.between(
-            max(self.left, 0),
-            max(self.top, 0),
-            min(self.right, resolution.width),
-            min(self.bottom, resolution.height),
+            left=max(self.left, 0),
+            top=max(self.top, 0),
+            right=min(self.right, resolution.width),
+            bottom=min(self.bottom, resolution.height),
         )
 
 
 # %% the size of a frame
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Resolution:
     """
     The size every frame of a video has, and the room its scenes leave around what they
@@ -213,10 +219,10 @@ class Resolution:
         """
         The box covering a frame of this size.
         """
-        return Frame.box(0, 0, self.width, self.height)
+        return Frame.box(left=0, top=0, width=self.width, height=self.height)
 
     @classmethod
-    def of(cls, frame: Frame) -> Resolution:
+    def of(cls, *, frame: Frame) -> Resolution:
         """
         :param frame: A frame.
         :return: Its size.
@@ -224,18 +230,18 @@ class Resolution:
         height, width = frame.pixels.shape[:2]
         return cls(width=width, height=height)
 
-    def blank(self, grey: int = 255) -> Frame:
+    def blank(self, *, grey: int = 255) -> Frame:
         """
         :param grey: The grey every pixel is set to.
         :return: A frame this size of one grey.
         """
-        return Frame(np.full(self.shape, grey, dtype=np.uint8))
+        return Frame(pixels=np.full(self.shape, grey, dtype=np.uint8))
 
 
 # %% a frame
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True, eq=False, kw_only=True)
 class Frame:
     """
     One picture of the video: red, green and blue bytes, rows by columns by channel.
@@ -253,21 +259,25 @@ class Frame:
         """
         The size of this frame.
         """
-        return Resolution.of(self)
+        return Resolution.of(frame=self)
 
     @classmethod
-    def of_color(cls, resolution: Resolution, color: Color) -> Frame:
+    def of_color(cls, *, resolution: Resolution, color: Color) -> Frame:
         """
         :param resolution: The size.
         :param color: What every pixel is set to.
         :return: A frame that size of one colour.
         """
         return cls(
-            np.full(resolution.shape, red_green_blue_bytes(color), dtype=np.uint8)
+            pixels=np.full(
+                resolution.shape, red_green_blue_bytes(color), dtype=np.uint8
+            )
         )
 
     @staticmethod
-    def box(left: float, top: float, width: float, height: float) -> PlanarBoundingBox:
+    def box(
+        *, left: float, top: float, width: float, height: float
+    ) -> PlanarBoundingBox:
         """
         :param left: Pixels from the frame's left edge to the box's.
         :param top: Pixels from the frame's top edge to the box's.
@@ -284,7 +294,7 @@ class Frame:
         )
 
     @staticmethod
-    def fitting(room: PlanarBoundingBox, aspect: float) -> PlanarBoundingBox:
+    def fitting(*, room: PlanarBoundingBox, aspect: float) -> PlanarBoundingBox:
         """
         :param room: The space available.
         :param aspect: Width over height.
@@ -298,23 +308,23 @@ class Frame:
             width = room_width
             height = width / aspect
         return Frame.box(
-            room.min_x + (room_width - width) / 2,
-            room.min_y + (room_height - height) / 2,
-            width,
-            height,
+            left=room.min_x + (room_width - width) / 2,
+            top=room.min_y + (room_height - height) / 2,
+            width=width,
+            height=height,
         )
 
-    def pasted(self, picture: Frame, into: PlanarBoundingBox) -> Frame:
+    def pasted(self, *, picture: Frame, into: PlanarBoundingBox) -> Frame:
         """
         :param picture: What to paste.
         :param into: Where, and how big; what leaves the frame is cropped.
         :return: A copy with the picture resized into the box.
         """
         result = self.pixels.copy()
-        box = PixelBox.nearest(into)
-        shown = box.inside(self.resolution)
+        box = PixelBox.nearest(box=into)
+        shown = box.inside(resolution=self.resolution)
         if box.is_empty or shown.is_empty:
-            return Frame(result)
+            return Frame(pixels=result)
         resized = cv2.resize(
             picture.pixels, (box.width, box.height), interpolation=cv2.INTER_AREA
         )
@@ -322,9 +332,9 @@ class Frame:
             shown.top - box.top : shown.bottom - box.top,
             shown.left - box.left : shown.right - box.left,
         ]
-        return Frame(result)
+        return Frame(pixels=result)
 
-    def fitted(self, picture: Frame, into: PlanarBoundingBox) -> Frame:
+    def fitted(self, *, picture: Frame, into: PlanarBoundingBox) -> Frame:
         """
         :param picture: What to paste.
         :param into: The room it may take.
@@ -332,17 +342,19 @@ class Frame:
             without distorting it, centred there.
         """
         height, width = picture.pixels.shape[:2]
-        return self.pasted(picture, self.fitting(into, width / height))
+        return self.pasted(
+            picture=picture, into=self.fitting(room=into, aspect=width / height)
+        )
 
-    def dimmed(self, by: float) -> Frame:
+    def dimmed(self, *, by: float) -> Frame:
         """
         :param by: How far towards white, from zero to one.
         :return: A copy faded towards white.
         """
         faded = self.pixels.astype(np.float32) * (1.0 - by) + 255.0 * by
-        return Frame(np.clip(faded + 0.5, 0, 255).astype(np.uint8))
+        return Frame(pixels=np.clip(faded + 0.5, 0, 255).astype(np.uint8))
 
-    def blended(self, other: Frame, weight: float) -> Frame:
+    def blended(self, *, other: Frame, weight: float) -> Frame:
         """
         :param other: The frame shown when the weight is one.
         :param weight: How much of the other frame shows, from zero to one.
@@ -352,10 +364,10 @@ class Frame:
             self.pixels.astype(np.float32) * (1.0 - weight)
             + other.pixels.astype(np.float32) * weight
         )
-        return Frame(np.clip(mixed + 0.5, 0, 255).astype(np.uint8))
+        return Frame(pixels=np.clip(mixed + 0.5, 0, 255).astype(np.uint8))
 
     def framed(
-        self, around: PlanarBoundingBox, color: Color, thickness: int = 3
+        self, *, around: PlanarBoundingBox, color: Color, thickness: int = 3
     ) -> Frame:
         """
         :param around: The box.
@@ -364,7 +376,7 @@ class Frame:
         :return: A copy with the box outlined.
         """
         result = self.pixels.copy()
-        box = PixelBox.nearest(around)
+        box = PixelBox.nearest(box=around)
         cv2.rectangle(
             result,
             (box.left, box.top),
@@ -372,16 +384,16 @@ class Frame:
             red_green_blue_bytes(color),
             thickness,
         )
-        return Frame(result)
+        return Frame(pixels=result)
 
-    def filled(self, around: PlanarBoundingBox, color: Color) -> Frame:
+    def filled(self, *, around: PlanarBoundingBox, color: Color) -> Frame:
         """
         :param around: The box.
         :param color: What it is painted in.
         :return: A copy with the box painted over.
         """
         result = self.pixels.copy()
-        box = PixelBox.nearest(around)
+        box = PixelBox.nearest(box=around)
         cv2.rectangle(
             result,
             (box.left, box.top),
@@ -389,10 +401,10 @@ class Frame:
             red_green_blue_bytes(color),
             -1,
         )
-        return Frame(result)
+        return Frame(pixels=result)
 
     def lined(
-        self, start: Point2, end: Point2, color: Color, thickness: int = 2
+        self, *, start: Point2, end: Point2, color: Color, thickness: int = 2
     ) -> Frame:
         """
         :param start: Where the line starts.
@@ -404,16 +416,17 @@ class Frame:
         result = self.pixels.copy()
         cv2.line(
             result,
-            astuple(Pixel.nearest(start)),
-            astuple(Pixel.nearest(end)),
+            astuple(Pixel.nearest(point=start)),
+            astuple(Pixel.nearest(point=end)),
             red_green_blue_bytes(color),
             thickness,
             cv2.LINE_AA,
         )
-        return Frame(result)
+        return Frame(pixels=result)
 
     def arrowed(
         self,
+        *,
         start: Point2,
         end: Point2,
         color: Color,
@@ -439,11 +452,11 @@ class Frame:
         )
         cv2.arrowedLine(
             result,
-            astuple(Pixel.nearest(start)),
-            astuple(Pixel.nearest(end)),
+            astuple(Pixel.nearest(point=start)),
+            astuple(Pixel.nearest(point=end)),
             red_green_blue_bytes(color),
             thickness,
             cv2.LINE_AA,
             tipLength=min(head_length / length, 0.5),
         )
-        return Frame(result)
+        return Frame(pixels=result)

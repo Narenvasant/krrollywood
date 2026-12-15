@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from krrollywood.narration import NarratedLine
 
 
-@dataclass
+@dataclass(kw_only=True)
 class NarrationOverrun(DataclassException):
     """
     Raised when a line is still being said when the next starts, or when the video ends.
@@ -49,7 +49,7 @@ class NarrationOverrun(DataclassException):
         return "Shorten the line, or give the scenes it plays over more time."
 
 
-@dataclass
+@dataclass(kw_only=True)
 class MomentOutsideScene(DataclassException):
     """
     Raised when a scene is asked for a moment before it starts or after it ends.
@@ -81,7 +81,7 @@ class MomentOutsideScene(DataclassException):
         return "Ask for a moment from zero up to, but not including, the duration."
 
 
-@dataclass
+@dataclass(kw_only=True)
 class FramesOfDifferentSizes(DataclassException):
     """
     Raised when two frames that have to share one video differ in size.
@@ -113,7 +113,7 @@ class FramesOfDifferentSizes(DataclassException):
         return "Draw every scene at the resolution the video is made at."
 
 
-@dataclass
+@dataclass(kw_only=True)
 class NothingToRead(DataclassException):
     """
     Raised when a video file holds no frame to read.
@@ -142,7 +142,7 @@ class NothingToRead(DataclassException):
         return "Check that the file exists and holds a video."
 
 
-@dataclass
+@dataclass(kw_only=True)
 class EncodingFailed(DataclassException):
     """
     Raised when the encoder program exits with an error.
@@ -166,7 +166,7 @@ class EncodingFailed(DataclassException):
         return "Run it without the error level silenced to read what it reports."
 
 
-@dataclass
+@dataclass(kw_only=True)
 class DarknessOutOfRange(DataclassException):
     """
     Raised when a shade is asked to be darker than black or lighter than no shade.

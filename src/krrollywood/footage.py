@@ -21,7 +21,7 @@ from krrollywood.video import Video
 # %% what of a picture is shown
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Framing:
     """
     The margins cut off a camera picture before it is shown, in the picture's pixels.
@@ -50,14 +50,14 @@ class Framing:
     Rows cut off the bottom.
     """
 
-    def of(self, picture: Frame) -> Frame:
+    def of(self, *, picture: Frame) -> Frame:
         """
         :param picture: A picture.
         :return: What is left of it inside the margins.
         """
         height, width = picture.pixels.shape[:2]
         return Frame(
-            picture.pixels[
+            pixels=picture.pixels[
                 self.top : height - self.bottom, self.left : width - self.right
             ]
         )
@@ -66,7 +66,7 @@ class Framing:
 # %% a stretch of a recording
 
 
-@dataclass
+@dataclass(kw_only=True)
 class ViewOfTheRun:
     """
     One camera's view of a stretch of a run.
@@ -88,18 +88,20 @@ class ViewOfTheRun:
     What of each picture is shown.
     """
 
-    def frame_at(self, into: timedelta) -> Frame:
+    def frame_at(self, *, into: timedelta) -> Frame:
         """
         :param into: How far into the stretch.
         :return: What the camera saw then, framed.
         """
-        return self.framing.of(self.video.frame_at(self.starts_at + into))
+        return self.framing.of(
+            picture=self.video.frame_at(moment=self.starts_at + into)
+        )
 
 
 # %% badges on footage
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, kw_only=True)
 class FootageFrame(Role[Frame]):
     """
     A frame of footage, which carries badges: short labels on dark boxes, in white
@@ -121,7 +123,9 @@ class FootageFrame(Role[Frame]):
     Pixels between a badge's edge and its text.
     """
 
-    def badged(self, text: str, at: Point2, anchor: Anchor = Anchor.LEFT_TOP) -> Frame:
+    def badged(
+        self, *, text: str, at: Point2, anchor: Anchor = Anchor.LEFT_TOP
+    ) -> Frame:
         """
         :param text: What the badge says.
         :param at: Where its corner goes.
@@ -132,30 +136,37 @@ class FootageFrame(Role[Frame]):
         lettering = Typesetting(
             size=TextSize.LABEL, face=FontFace.BOLD, color=self.theme.footage_text
         )
-        width = lettering.width_of(text) + 2 * self.badge_padding
+        width = lettering.width_of(text=text) + 2 * self.badge_padding
         x, y = float(at.x), float(at.y)
         if anchor is Anchor.LEFT_TOP:
-            badge = Frame.box(x, y, width, self.badge_height)
+            badge = Frame.box(left=x, top=y, width=width, height=self.badge_height)
         elif anchor is Anchor.RIGHT_TOP:
-            badge = Frame.box(x - width, y, width, self.badge_height)
+            badge = Frame.box(
+                left=x - width, top=y, width=width, height=self.badge_height
+            )
         else:
             badge = Frame.box(
-                x - width, y - self.badge_height, width, self.badge_height
+                left=x - width,
+                top=y - self.badge_height,
+                width=width,
+                height=self.badge_height,
             )
-        frame = self.role_taker.filled(badge, self.theme.footage_badge)
+        frame = self.role_taker.filled(around=badge, color=self.theme.footage_badge)
         centre = Point2(
             (badge.min_x + badge.max_x) / 2, (badge.min_y + badge.max_y) / 2
         )
-        return lettering.written(frame, text, centre, Anchor.CENTRE_MIDDLE)
+        return lettering.written(
+            frame=frame, text=text, at=centre, anchor=Anchor.CENTRE_MIDDLE
+        )
 
-    def speed_badged(self, speed: float) -> Frame:
+    def speed_badged(self, *, speed: float) -> Frame:
         """
         :param speed: How many recorded seconds pass per second played.
         :return: A copy of the frame with the speed-up in its top right corner.
         """
         resolution = self.role_taker.resolution
         return self.badged(
-            f"×{speed:g}",
-            Point2(resolution.width - resolution.margin, resolution.margin),
-            Anchor.RIGHT_TOP,
+            text=f"×{speed:g}",
+            at=Point2(resolution.width - resolution.margin, resolution.margin),
+            anchor=Anchor.RIGHT_TOP,
         )

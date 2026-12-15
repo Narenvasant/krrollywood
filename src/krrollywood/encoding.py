@@ -70,7 +70,7 @@ class EncoderPreset(StrEnum):
 # %% the file that comes out
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class VideoFile(Video):
     """
     A video on disk: a camera's recording, a simulation filmed as it ran, or a video
@@ -127,7 +127,7 @@ class VideoFile(Video):
         """
         return timedelta(seconds=self.frame_count / self.frames_per_second)
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: The moment, from the video's start; past its end counts as its
             last frame.
@@ -140,13 +140,13 @@ class VideoFile(Video):
         read, frame = opened.read()
         if not read:
             raise NothingToRead(path=self.path, moment=moment)
-        return Frame(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        return Frame(pixels=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 
 
 # %% the encoder program
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class FfmpegEncoderProgram:
     """
     The ffmpeg program that encodes and joins the streams of a video.
@@ -157,7 +157,7 @@ class FfmpegEncoderProgram:
     Where the program is; by default the one :mod:`imageio_ffmpeg` ships.
     """
 
-    def command(self, arguments: Sequence[str]) -> list[str]:
+    def command(self, *, arguments: Sequence[str]) -> list[str]:
         """
         :param arguments: What the program is told to do.
         :return: The command that runs the program with those arguments, overwriting
@@ -169,7 +169,7 @@ class FfmpegEncoderProgram:
 # %% the encoder
 
 
-@dataclass
+@dataclass(kw_only=True)
 class H264Encoder:
     """
     Writes a timeline out as an H.264 mp4 no larger than the size budget it is given.
@@ -210,7 +210,7 @@ class H264Encoder:
     """
 
     def encode(
-        self, timeline: VideoTimeline, path: Path, size_budget: DataSize
+        self, *, timeline: VideoTimeline, path: Path, size_budget: DataSize
     ) -> VideoFile:
         """
         Write the timeline out.
@@ -221,14 +221,21 @@ class H264Encoder:
         :return: The file written.
         """
         path.parent.mkdir(parents=True, exist_ok=True)
-        bit_rate = self.bit_rate_for(size_budget, timeline.duration)
+        bit_rate = self.bit_rate_for(
+            size_budget=size_budget, duration=timeline.duration
+        )
         with TemporaryDirectory(prefix="video_master_") as scratch:
             master = Path(scratch) / "master.mkv"
-            self._keep_losslessly(timeline, master)
-            self._two_passes(master, path, bit_rate, Path(scratch) / "pass")
+            self._keep_losslessly(timeline=timeline, master=master)
+            self._two_passes(
+                master=master,
+                path=path,
+                bit_rate=bit_rate,
+                log_prefix=Path(scratch) / "pass",
+            )
         return VideoFile(path=path)
 
-    def bit_rate_for(self, size_budget: DataSize, duration: timedelta) -> BitRate:
+    def bit_rate_for(self, *, size_budget: DataSize, duration: timedelta) -> BitRate:
         """
         :param size_budget: The most the file may take on disk.
         :param duration: How long the video plays.
@@ -238,7 +245,7 @@ class H264Encoder:
             factor=self.bit_rate_headroom
         )
 
-    def _keep_losslessly(self, timeline: VideoTimeline, master: Path) -> None:
+    def _keep_losslessly(self, *, timeline: VideoTimeline, master: Path) -> None:
         """
         Pipe every frame into a lossless file.
 
@@ -249,7 +256,7 @@ class H264Encoder:
         first = next(iter(timeline.frames()))
         resolution = first.resolution
         command = self.ffmpeg.command(
-            [
+            arguments=[
                 "-f",
                 "rawvideo",
                 "-pix_fmt",
@@ -277,7 +284,7 @@ class H264Encoder:
             raise EncodingFailed(path=master)
 
     def _two_passes(
-        self, master: Path, path: Path, bit_rate: BitRate, log_prefix: Path
+        self, *, master: Path, path: Path, bit_rate: BitRate, log_prefix: Path
     ) -> None:
         """
         Encode the master twice at a bit rate, the second pass reading the first's log.
@@ -288,7 +295,7 @@ class H264Encoder:
         :param log_prefix: Where the first pass keeps what the second reads.
         """
         shared = self.ffmpeg.command(
-            [
+            arguments=[
                 "-i",
                 str(master),
                 "-c:v",

@@ -27,7 +27,9 @@ def test_the_progress_bar_fills_the_top_of_the_frame_as_far_as_the_video_has_pla
     theme = VideoTheme.dark()
     bar = ProgressBar(theme=theme)
     drawn = bar.drawn_over(
-        theme.page_of(FRAME_SIZE), timedelta(seconds=played_seconds), RUNS_FOR
+        frame=theme.page_of(resolution=FRAME_SIZE),
+        moment=timedelta(seconds=played_seconds),
+        runs_for=RUNS_FOR,
     ).pixels
     played = round(FRAME_SIZE.width * played_seconds / RUNS_FOR.total_seconds())
     assert (drawn[: bar.thickness, :played] == red_green_blue_bytes(theme.accent)).all()
@@ -37,13 +39,13 @@ def test_the_progress_bar_fills_the_top_of_the_frame_as_far_as_the_video_has_pla
 
 def test_the_progress_bar_runs_on_across_the_scenes_of_a_timeline() -> None:
     theme = VideoTheme.dark()
-    page = theme.page_of(FRAME_SIZE)
+    page = theme.page_of(resolution=FRAME_SIZE)
     hold = timedelta(seconds=2)
     moment = timedelta(seconds=3)
     timeline = VideoTimeline(
-        [
-            TimelineScene(role_taker=SingleFrameSlide(page, held_for=hold)),
-            TimelineScene(role_taker=SingleFrameSlide(page, held_for=hold)),
+        scenes=[
+            TimelineScene(role_taker=SingleFrameSlide(picture=page, held_for=hold)),
+            TimelineScene(role_taker=SingleFrameSlide(picture=page, held_for=hold)),
         ],
         style=TimelineStyle(
             frames_per_second=10,
@@ -51,7 +53,7 @@ def test_the_progress_bar_runs_on_across_the_scenes_of_a_timeline() -> None:
             overlays=[ProgressBar(theme=theme)],
         ),
     )
-    top_row = timeline.frame_at(moment).pixels[0]
+    top_row = timeline.frame_at(moment=moment).pixels[0]
     accent_columns = np.flatnonzero(
         (top_row == red_green_blue_bytes(theme.accent)).all(axis=1)
     )

@@ -23,7 +23,7 @@ from krrollywood.typesetting import Anchor, TextSize, Typesetting
 # %% how the rows are drawn
 
 
-@dataclass
+@dataclass(kw_only=True)
 class CaptionStyle(ABC):
     """
     How the rows of a subtitle are drawn into a frame.
@@ -45,7 +45,7 @@ class CaptionStyle(ABC):
     """
 
     @abstractmethod
-    def captioned(self, frame: Frame, rows: Sequence[str]) -> Frame:
+    def captioned(self, *, frame: Frame, rows: Sequence[str]) -> Frame:
         """
         :param frame: The frame.
         :param rows: The rows of the subtitle, at most two.
@@ -53,7 +53,7 @@ class CaptionStyle(ABC):
         """
 
 
-@dataclass
+@dataclass(kw_only=True)
 class BandCaption(CaptionStyle):
     """
     Rows written in the band every scene keeps clear at the bottom of the picture, from
@@ -61,7 +61,7 @@ class BandCaption(CaptionStyle):
     shaded towards black wherever footage fills the frame.
     """
 
-    shade: Shade = GradientShade(0.72)
+    shade: Shade = GradientShade(darkness=0.72)
     """
     What the band over footage is shaded with.
     """
@@ -78,7 +78,7 @@ class BandCaption(CaptionStyle):
     be the page rather than footage.
     """
 
-    def captioned(self, frame: Frame, rows: Sequence[str]) -> Frame:
+    def captioned(self, *, frame: Frame, rows: Sequence[str]) -> Frame:
         """
         :param frame: The frame.
         :param rows: The rows of the subtitle, at most two.
@@ -86,15 +86,15 @@ class BandCaption(CaptionStyle):
         """
         resolution = frame.resolution
         band_top = resolution.stage_height
-        on_page = self.is_page(Frame(frame.pixels[int(band_top) :]))
+        on_page = self.is_page(band=Frame(pixels=frame.pixels[int(band_top) :]))
         if not on_page:
             frame = self.shade.over(
-                frame,
-                Frame.box(
-                    0,
-                    band_top - self.top * 2,
-                    resolution.width,
-                    resolution.height - band_top + self.top * 2,
+                frame=frame,
+                area=Frame.box(
+                    left=0,
+                    top=band_top - self.top * 2,
+                    width=resolution.width,
+                    height=resolution.height - band_top + self.top * 2,
                 ),
             )
         lettering = Typesetting(
@@ -104,16 +104,16 @@ class BandCaption(CaptionStyle):
         )
         for number, row in enumerate(rows):
             frame = lettering.written(
-                frame,
-                row,
-                Point2(
+                frame=frame,
+                text=row,
+                at=Point2(
                     resolution.width / 2, band_top + self.top + number * self.row_pitch
                 ),
-                Anchor.CENTRE_TOP,
+                anchor=Anchor.CENTRE_TOP,
             )
         return frame
 
-    def is_page(self, band: Frame) -> bool:
+    def is_page(self, *, band: Frame) -> bool:
         """
         :param band: The band of a frame.
         :return: Whether it is the theme's page rather than footage.
@@ -123,14 +123,14 @@ class BandCaption(CaptionStyle):
         return bool(np.abs(mean - page).max() <= self.page_likeness)
 
 
-@dataclass
+@dataclass(kw_only=True)
 class BoxedCaption(CaptionStyle):
     """
     Rows written in white on a box shaded towards black, centred over the bottom of the
     picture, so they read on any scene alike.
     """
 
-    shade: Shade = EvenShade(0.66, corner_radius=11)
+    shade: Shade = EvenShade(darkness=0.66, corner_radius=11)
     """
     What the box behind the rows is shaded with.
     """
@@ -150,7 +150,7 @@ class BoxedCaption(CaptionStyle):
     Pixels between the box and the bottom of the frame.
     """
 
-    def captioned(self, frame: Frame, rows: Sequence[str]) -> Frame:
+    def captioned(self, *, frame: Frame, rows: Sequence[str]) -> Frame:
         """
         :param frame: The frame.
         :param rows: The rows of the subtitle, at most two.
@@ -158,24 +158,26 @@ class BoxedCaption(CaptionStyle):
         """
         resolution = frame.resolution
         lettering = Typesetting(size=TextSize.BODY, color=self.theme.footage_text)
-        width = max(lettering.width_of(row) for row in rows) + 2 * self.padding
+        width = max(lettering.width_of(text=row) for row in rows) + 2 * self.padding
         height = (
             TextSize.BODY
             + (len(rows) - 1) * self.row_pitch
             + 2 * self.padding_above_and_below
         )
         top = resolution.height - self.margin - height
-        box = Frame.box((resolution.width - width) / 2, top, width, height)
-        frame = self.shade.over(frame, box)
+        box = Frame.box(
+            left=(resolution.width - width) / 2, top=top, width=width, height=height
+        )
+        frame = self.shade.over(frame=frame, area=box)
         for number, row in enumerate(rows):
             frame = lettering.written(
-                frame,
-                row,
-                Point2(
+                frame=frame,
+                text=row,
+                at=Point2(
                     resolution.width / 2,
                     top + self.padding_above_and_below + number * self.row_pitch,
                 ),
-                Anchor.CENTRE_TOP,
+                anchor=Anchor.CENTRE_TOP,
             )
         return frame
 
@@ -183,7 +185,7 @@ class BoxedCaption(CaptionStyle):
 # %% a timeline with its captions
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Subtitled(VideoTimeline):
     """
     A timeline with its captions drawn into the picture.
@@ -207,6 +209,7 @@ class Subtitled(VideoTimeline):
     @classmethod
     def over(
         cls,
+        *,
         narrated: NarratedTimeline,
         room: SubtitleRoom | None = None,
         captions: CaptionStyle | None = None,
@@ -220,27 +223,27 @@ class Subtitled(VideoTimeline):
         fitting = room if room is not None else SubtitleRoom.burned_in()
         timeline = narrated.role_taker
         return cls(
-            timeline.scenes,
-            timeline.style,
-            cues=narrated.narration.cues(fitting),
+            scenes=timeline.scenes,
+            style=timeline.style,
+            cues=narrated.narration.cues(room=fitting),
             room=fitting,
             captions=captions if captions is not None else BandCaption(),
         )
 
-    def cue_at(self, moment: timedelta) -> SubtitleCue | None:
+    def cue_at(self, *, moment: timedelta) -> SubtitleCue | None:
         """
         :param moment: A moment of the video.
         :return: The subtitle shown then, if one is.
         """
         return next((cue for cue in self.cues if cue.start <= moment < cue.end), None)
 
-    def frame_at(self, moment: timedelta) -> Frame:
+    def frame_at(self, *, moment: timedelta) -> Frame:
         """
         :param moment: The moment, from the video's start.
         :return: What the video shows then, with the subtitle of the moment drawn in.
         """
-        frame = super().frame_at(moment)
-        cue = self.cue_at(moment)
+        frame = super().frame_at(moment=moment)
+        cue = self.cue_at(moment=moment)
         if cue is None:
             return frame
-        return self.captions.captioned(frame, cue.rows(self.room))
+        return self.captions.captioned(frame=frame, rows=cue.rows(room=self.room))

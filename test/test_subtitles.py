@@ -32,14 +32,18 @@ def seconds(amount: float) -> timedelta:
 
 def test_words_are_cut_into_parts_after_each_cut_word() -> None:
     words = ["one", "two", "three", "four"]
-    assert WordCuts([0, 2]).parts(words) == ["one", "two three", "four"]
+    assert WordCuts(last_words=[0, 2]).parts(words=words) == [
+        "one",
+        "two three",
+        "four",
+    ]
 
 
 def test_every_even_cut_cuts_a_line_into_the_parts_asked_for() -> None:
     words = LONG_SENTENCE.split()
     parts = 3
-    for cuts in EvenCuts(words, parts, TWO_ROWS):
-        assert len(cuts.parts(words)) == parts
+    for cuts in EvenCuts(words=words, parts=parts, room=TWO_ROWS):
+        assert len(cuts.parts(words=words)) == parts
 
 
 def test_the_rooms_of_a_player_and_of_the_picture_differ_in_rows_and_width() -> None:
@@ -51,27 +55,27 @@ def test_the_rooms_of_a_player_and_of_the_picture_differ_in_rows_and_width() -> 
 def test_a_sentence_too_long_for_a_subtitle_is_cut_evenly_at_a_clause_end_where_one_lies_near() -> (
     None
 ):
-    parts = TWO_ROWS.evenly(LONG_SENTENCE)
+    parts = TWO_ROWS.evenly(text=LONG_SENTENCE)
     assert " ".join(parts) == LONG_SENTENCE
-    assert all(TWO_ROWS.holds(part) for part in parts)
+    assert all(TWO_ROWS.holds(text=part) for part in parts)
     assert parts[0].endswith("simulation:")
-    assert TWO_ROWS.evenly("short") == ["short"]
+    assert TWO_ROWS.evenly(text="short") == ["short"]
 
 
 def test_short_sentences_are_joined_where_they_fit_together() -> None:
     joined = "It holds. It does."
-    pieces = TWO_ROWS.pieces(f"{joined} {LONG_SENTENCE}")
+    pieces = TWO_ROWS.pieces(written=f"{joined} {LONG_SENTENCE}")
     assert pieces[0] == joined
-    assert pieces[1] == TWO_ROWS.evenly(LONG_SENTENCE)[0]
+    assert pieces[1] == TWO_ROWS.evenly(text=LONG_SENTENCE)[0]
 
 
 def test_a_cue_is_written_on_two_even_rows_when_it_needs_two() -> None:
     cue = SubtitleCue(
-        seconds(0),
-        seconds(1),
-        "The framework provides a common query interface over heterogeneous",
+        start=seconds(0),
+        end=seconds(1),
+        text="The framework provides a common query interface over heterogeneous",
     )
-    rows = cue.rows(PLAYER_ROOM)
+    rows = cue.rows(room=PLAYER_ROOM)
     rows_allowed, balance = 2, 12
     assert len(rows) == rows_allowed
     assert abs(len(rows[0]) - len(rows[1])) < balance
@@ -80,19 +84,21 @@ def test_a_cue_is_written_on_two_even_rows_when_it_needs_two() -> None:
 
 def test_a_cue_that_fits_one_row_is_written_on_one() -> None:
     text = "short"
-    assert SubtitleCue(seconds(0), seconds(1), text).rows(PLAYER_ROOM) == [text]
+    assert SubtitleCue(start=seconds(0), end=seconds(1), text=text).rows(
+        room=PLAYER_ROOM
+    ) == [text]
 
 
 def test_cues_are_written_as_subrip() -> None:
     cues = [
-        SubtitleCue(seconds(1), seconds(2.5), "One."),
-        SubtitleCue(seconds(61.25), seconds(63.25), "Two."),
+        SubtitleCue(start=seconds(1), end=seconds(2.5), text="One."),
+        SubtitleCue(start=seconds(61.25), end=seconds(63.25), text="Two."),
     ]
-    assert SubRipFile(cues, PLAYER_ROOM).text == (
+    assert SubRipFile(cues=cues, room=PLAYER_ROOM).text == (
         f"1\n{cues[0].timestamps}\nOne.\n\n2\n{cues[1].timestamps}\nTwo.\n\n"
     )
 
 
 def test_a_cue_names_its_moments_as_hours_minutes_seconds_and_milliseconds() -> None:
-    cue = SubtitleCue(seconds(3661.5), seconds(3662.25), "x")
+    cue = SubtitleCue(start=seconds(3661.5), end=seconds(3662.25), text="x")
     assert cue.timestamps == "01:01:01,500 --> 01:01:02,250"

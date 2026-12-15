@@ -19,7 +19,7 @@ from krrollywood.frame import Frame, PixelBox
 # %% a shade
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Shade(ABC):
     """
     How an area of a frame is shaded towards black.
@@ -39,7 +39,7 @@ class Shade(ABC):
             raise DarknessOutOfRange(darkness=self.darkness)
 
     @abstractmethod
-    def over(self, frame: Frame, area: PlanarBoundingBox) -> Frame:
+    def over(self, *, frame: Frame, area: PlanarBoundingBox) -> Frame:
         """
         :param frame: The frame.
         :param area: The area of the frame shaded.
@@ -47,20 +47,20 @@ class Shade(ABC):
         """
 
     @staticmethod
-    def _darkened(pixels: NDArray[np.uint8], weight: NDArray[np.float32]) -> Frame:
+    def _darkened(*, pixels: NDArray[np.uint8], weight: NDArray[np.float32]) -> Frame:
         """
         :param pixels: The pixels.
         :param weight: How far each pixel moves towards black, from zero to one.
         :return: The pixels moved that far towards black.
         """
         darkened = pixels.astype(np.float32) * (1.0 - weight)
-        return Frame(np.clip(darkened + 0.5, 0, 255).astype(np.uint8))
+        return Frame(pixels=np.clip(darkened + 0.5, 0, 255).astype(np.uint8))
 
 
 # %% the kinds of shade
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class EvenShade(Shade):
     """
     A shade equally dark over its whole area, its corners rounded.
@@ -71,7 +71,7 @@ class EvenShade(Shade):
     Pixels the corners of the area are rounded by.
     """
 
-    def over(self, frame: Frame, area: PlanarBoundingBox) -> Frame:
+    def over(self, *, frame: Frame, area: PlanarBoundingBox) -> Frame:
         """
         :param frame: The frame.
         :param area: The area of the frame shaded.
@@ -79,17 +79,17 @@ class EvenShade(Shade):
         """
         height, width = frame.pixels.shape[:2]
         mask = Image.new("L", (width, height), 0)
-        box = PixelBox.nearest(area)
+        box = PixelBox.nearest(box=area)
         ImageDraw.Draw(mask).rounded_rectangle(
             (box.left, box.top, box.right - 1, box.bottom - 1),
             radius=self.corner_radius,
             fill=255,
         )
         weight = np.asarray(mask, dtype=np.float32)[..., None] / 255.0 * self.darkness
-        return self._darkened(frame.pixels, weight)
+        return self._darkened(pixels=frame.pixels, weight=weight)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class GradientShade(Shade):
     """
     A shade that deepens from nothing at the top edge of its area to its full darkness
@@ -101,19 +101,21 @@ class GradientShade(Shade):
     The share of the area's height, from its top edge, over which the shade deepens.
     """
 
-    def over(self, frame: Frame, area: PlanarBoundingBox) -> Frame:
+    def over(self, *, frame: Frame, area: PlanarBoundingBox) -> Frame:
         """
         :param frame: The frame.
         :param area: The area of the frame shaded.
         :return: A copy of the frame with the area shaded, deeper towards its bottom.
         """
-        band = PixelBox.nearest(area).inside(frame.resolution)
+        band = PixelBox.nearest(box=area).inside(resolution=frame.resolution)
         if band.is_empty:
-            return Frame(frame.pixels.copy())
+            return Frame(pixels=frame.pixels.copy())
         rows = np.arange(band.height, dtype=np.float32)
         deepening_rows = max(band.height * self.deepening_share, 1.0)
         weight = np.clip(rows / deepening_rows, 0.0, 1.0) * self.darkness
         result = frame.pixels.copy()
         inside = (slice(band.top, band.bottom), slice(band.left, band.right))
-        result[inside] = self._darkened(result[inside], weight[:, None, None]).pixels
-        return Frame(result)
+        result[inside] = self._darkened(
+            pixels=result[inside], weight=weight[:, None, None]
+        ).pixels
+        return Frame(pixels=result)

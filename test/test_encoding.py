@@ -35,10 +35,10 @@ def moving_frames(count: int) -> list[Frame]:
     """
     frames = []
     for index in range(count):
-        pixels = FRAME_SIZE.blank(BACKGROUND_GREY).pixels.copy()
+        pixels = FRAME_SIZE.blank(grey=BACKGROUND_GREY).pixels.copy()
         left = index * SQUARE_SPEED % FRAME_SIZE.width
         pixels[SQUARE_ROWS, left : left + SQUARE_WIDTH] = SQUARE_COLOUR
-        frames.append(Frame(pixels))
+        frames.append(Frame(pixels=pixels))
     return frames
 
 
@@ -52,7 +52,7 @@ def encoded(tmp_path_factory: pytest.TempPathFactory) -> VideoFile:
         scenes=[
             TimelineScene(
                 role_taker=SingleFrameSlide(
-                    frame, held_for=timedelta(seconds=1 / FRAMES_PER_SECOND)
+                    picture=frame, held_for=timedelta(seconds=1 / FRAMES_PER_SECOND)
                 )
             )
             for frame in frames
@@ -60,7 +60,7 @@ def encoded(tmp_path_factory: pytest.TempPathFactory) -> VideoFile:
         style=TimelineStyle(frames_per_second=FRAMES_PER_SECOND, dissolve=timedelta(0)),
     )
     path = tmp_path_factory.mktemp("encoded") / "square.mp4"
-    return H264Encoder().encode(timeline, path, SIZE_BUDGET)
+    return H264Encoder().encode(timeline=timeline, path=path, size_budget=SIZE_BUDGET)
 
 
 # %% what comes out
@@ -81,7 +81,7 @@ def test_the_encoded_file_stays_inside_its_size_budget(encoded: VideoFile) -> No
 
 
 def test_the_frames_read_back_resemble_the_ones_written(encoded: VideoFile) -> None:
-    first = encoded.frame_at(timedelta(0))
+    first = encoded.frame_at(moment=timedelta(0))
     assert first.pixels.shape == FRAME_SIZE.shape
     # the orange square stands at the left edge in the first frame
     square = first.pixels[SQUARE_ROWS.start + 50, SQUARE_WIDTH // 2]
@@ -94,21 +94,21 @@ def test_a_moment_past_the_end_of_the_file_shows_its_last_frame(
     encoded: VideoFile,
 ) -> None:
     last = timedelta(seconds=(encoded.frame_count - 1) / encoded.frames_per_second)
-    past_the_end = encoded.frame_at(encoded.duration + VIDEO_LENGTH)
-    assert (past_the_end.pixels == encoded.frame_at(last).pixels).all()
+    past_the_end = encoded.frame_at(moment=encoded.duration + VIDEO_LENGTH)
+    assert (past_the_end.pixels == encoded.frame_at(moment=last).pixels).all()
 
 
 def test_a_file_without_frames_has_nothing_to_read(tmp_path: Path) -> None:
     with pytest.raises(NothingToRead):
-        VideoFile(tmp_path / "missing.mp4").frame_at(timedelta(0))
+        VideoFile(path=tmp_path / "missing.mp4").frame_at(moment=timedelta(0))
 
 
 # %% the program the encoding is done by
 
 
 def test_the_program_runs_quietly_with_the_arguments_given_after_its_own() -> None:
-    program = FfmpegEncoderProgram(Path("ffmpeg"))
+    program = FfmpegEncoderProgram(path=Path("ffmpeg"))
     arguments = ["-i", "in.mkv", "out.mp4"]
-    command = program.command(arguments)
+    command = program.command(arguments=arguments)
     assert command[0] == str(program.path)
     assert command[-len(arguments) :] == arguments
