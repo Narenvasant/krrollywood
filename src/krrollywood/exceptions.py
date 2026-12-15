@@ -188,3 +188,33 @@ class DarknessOutOfRange(DataclassException):
         :return: How to put it right.
         """
         return "Give a darkness from zero, which leaves the picture, to one, black."
+
+
+@dataclass(kw_only=True)
+class BeatMiscount(DataclassException):
+    """
+    Raised when an animated scene plays a different number of beats than it has lines of
+    narration, which leaves its steps and the voice out of step.
+    """
+
+    played_beats: int
+    """
+    How many beats the scene played.
+    """
+
+    line_count: int
+    """
+    How many lines of narration are said over it.
+    """
+
+    def error_message(self) -> str:
+        """
+        :return: What went wrong.
+        """
+        return f"a scene played {self.played_beats} beats over {self.line_count} lines"
+
+    def suggest_correction(self) -> str:
+        """
+        :return: How to put it right.
+        """
+        return "Play one beat per line, or write one line per beat."

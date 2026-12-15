@@ -15,8 +15,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - name: Install the package and its test dependencies
-        run: uv sync --extra dev
+      - name: Install cairo and pango, which Manim draws animated scenes with
+        run: sudo apt-get update && sudo apt-get install -y libcairo2-dev libpango1.0-dev
+      - name: Install the package, its animated scenes and its test dependencies
+        run: uv sync --extra dev --extra animation
       - name: Check the code against the rules that have a checker
         run: uv run krrood check --all-lines $(git ls-files '*.py')
       - name: Run the tests

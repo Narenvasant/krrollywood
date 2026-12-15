@@ -89,6 +89,75 @@ fits pictures and draws outlines, lines and arrows. Colours are its `Color`, pos
 an editor would. `Resolution.standard()` is 1280 × 720. Every scene leaves the bottom
 band of the frame clear for the subtitles (`Resolution.stage_height`).
 
+## Animated scenes
+
+A scene can also be drawn by Manim rather than built frame by frame, for an explainer
+that writes text on, grows bars or changes one shape into another.
+`animation.AnimatedScene` is such a scene: a video like any other, paced by the lines
+said over it.
+
+Its beats are its lines, one beat per `NarratedLine`. A beat lasts as long as its line
+plus the storyboard's pause, measured through the voice, so nothing has to be timed by
+hand. Each `AnimationStep` of a beat asks for a `length`; the steps are scaled down
+together where they ask for more than the beat has, never stretched to fill it, and
+whatever time is left is waited out. A scene that plays a different number of beats
+than it has lines raises `BeatMiscount`.
+
+What a scene draws is a `drawing.ScenePainting`: it answers `beats` with the steps to
+play on each beat. `drawing.AnimationPalette.from_theme(theme=...)` reads a `VideoTheme`
+as the colours Manim takes, so animated scenes and slides look like one video. The
+pieces a scene draws are builders, each a dataclass naming what it shows: `Headline`,
+`Chip`, `Card`, `BoxNode`, `ArrowBetween`, `TickMark`, `CrossMark`, `Glow`, `BarChart`,
+`HorizontalBarChart`, `WaffleChart`, `IconRow`, `RunningCount`,
+`DriftingConstellation`, `CodePanel` and `ChapterHeader`. `paintings` holds scenes to
+start from: `TitleCard`, `NumberedCards`, `OverviewCards` and `ClosingCards`.
+
+`drawing.ManimRenderer` draws a scene once, to a lossless clip read back as frames and
+kept in a `SceneCache` keyed by the painting and the lengths of its beats, so the picture
+is compressed only once, where the video is encoded. An animated scene draws no captions
+and no progress bar; the production draws both over every scene.
+
+```python
+from datetime import timedelta
+from pathlib import Path
+
+from krrollywood.animation import AnimatedScene
+from krrollywood.drawing import AnimationPalette, ManimRenderer
+from krrollywood.narration import NarratedLine, NarratedScene, Storyboard
+from krrollywood.overlays import ProgressBar
+from krrollywood.paintings import TitleCard
+from krrollywood.production import VideoProduction
+from krrollywood.speech import KokoroTextToSpeech
+from krrollywood.theme import VideoTheme
+from krrollywood.timeline import TimelineStyle
+
+voice = KokoroTextToSpeech()
+pause = timedelta(seconds=0.5)
+lines = (NarratedLine(written="The robot pours into a cup twelve times."),)
+opening = AnimatedScene(
+    renderer=ManimRenderer(
+        painting=TitleCard(heading="Pouring in simulation", standfirst="12 runs"),
+        palette=AnimationPalette.from_theme(theme=VideoTheme.dark()),
+    ),
+    lines=lines,
+    voice=voice,
+    pause=pause,
+)
+VideoProduction(
+    storyboard=Storyboard(
+        scenes=[NarratedScene(role_taker=opening, lines=lines)], pause=pause
+    ),
+    voice=voice,
+    timeline_style=TimelineStyle(overlays=[ProgressBar(theme=VideoTheme.dark())]),
+).written_to(path=Path("pouring.mp4"))
+```
+
+Manim is in its own extra, since it needs cairo and pango on the machine
+(`pip install krrollywood[animation]`, and `apt install libcairo2-dev libpango1.0-dev`
+on Debian or Ubuntu). Equations need LaTeX as well, so nothing the tests draw uses
+`MathTex`. Where Manim is not installed, the tests that draw with it are left out and
+the tests of the beats still run.
+
 ## The look
 
 A `theme.VideoTheme` holds the colours and fonts the slides and captions are drawn
